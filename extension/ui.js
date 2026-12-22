@@ -21,14 +21,13 @@
     svg.setAttribute('viewBox', '0 0 36 36');
     svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
     const setAttrs = (elem, attrs) => { for (const [k, v] of Object.entries(attrs)) elem.setAttribute(k, v); };
-    const barTop = document.createElementNS(SVGNS, 'rect');
-    setAttrs(barTop, { x: 9, y: 8, width: 18, height: 4.5, fill: 'currentColor' });
-    const barBot = document.createElementNS(SVGNS, 'rect');
-    setAttrs(barBot, { x: 4, y: 15, width: 28, height: 4.5, fill: 'currentColor' });
+    // Altyazı kutusu: açıkken dolu, kapalıyken yalnızca çerçeve
+    const box = document.createElementNS(SVGNS, 'rect');
+    setAttrs(box, { x: 5, y: 9, width: 26, height: 18, rx: 4, class: 'ytr-icon-box' });
     const t = document.createElementNS(SVGNS, 'text');
-    setAttrs(t, { x: 18, y: 30, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: 'currentColor', 'font-family': 'ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace', 'letter-spacing': '0.04em' });
+    setAttrs(t, { x: 18, y: 22.2, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 700, 'font-family': 'Roboto, Arial, sans-serif', class: 'ytr-icon-text' });
     t.textContent = 'TR';
-    svg.append(barTop, barBot, t);
+    svg.append(box, t);
     refs.btnText = t;
     return svg;
   }
@@ -160,6 +159,7 @@
     p.setAttribute('role', 'menu');
     p.setAttribute('aria-label', ns.t('panelTitle'));
     p.hidden = true;
+    try { if (ns.isRtl && ns.isRtl(chrome.i18n.getUILanguage())) p.dir = 'rtl'; } catch (_) {}
 
     const built = ns.pages.build({
       getSettings,
@@ -202,8 +202,6 @@
     }
     if (!panel) {
       panel = makePanel();
-      if (pendingStatus) ns.setStatus(pendingStatus[0], pendingStatus[1]);
-      if (pendingProgress) ns.setProgress(pendingProgress);
       ns.setNote(pendingNote);
     }
     if (panel.parentElement !== player) player.appendChild(panel);
@@ -226,6 +224,7 @@
       btn.setAttribute('aria-label', ns.t('btnAriaLabel', [targetName]));
       if (panel) btn.setAttribute('aria-expanded', String(!panel.hidden));
     }
+    renderStatus();
     if (refreshPagesFn) refreshPagesFn(target, enginePref);
   }
 
@@ -279,15 +278,7 @@
       btn.classList.toggle('ytr-busy', !!(p && p.active));
       btn.classList.toggle('ytr-err', !!(p && p.failed > 0));
     }
-    if (!refs.progBox) return;
-    if (!p || !p.total) { refs.progBox.hidden = true; return; }
-    refs.progBox.hidden = false;
-    if (p.active) refs.progText.textContent = ns.t('progressTranslating', [String(p.done), String(p.total)]);
-    else if (p.failed > 0) refs.progText.textContent = ns.t('progressFailed', [String(p.failed)]);
-    else if (p.done === p.total) refs.progText.textContent = ns.t('progressReady');
-    else refs.progText.textContent = ns.t('progressTranslating', [String(p.done), String(p.total)]);
-    refs.progFill.style.width = (p.total > 0 ? Math.round((p.done / p.total) * 100) : 0) + '%';
-    refs.retryBtn.hidden = !(p.failed > 0);
+    renderStatus();
   };
 
   let pendingNote = null;
@@ -299,24 +290,28 @@
   };
 
   let pendingStatus = null;
-  ns.setStatus = (engine, error) => {
-    pendingStatus = [engine, error];
+  ns.setStatus = (engine, error) => { pendingStatus = [engine, error]; renderStatus(); };
+
+  // Durum satırı: açık/kapalı, ilerleme, hata ve motor bilgisini tek yerde birleştirir
+  function statusView(enabled, p, engine, error) {
+    if (!enabled) return { state: 'off', key: 'toastTranslationOff' };
+    if (p && p.total && p.active) return { state: 'busy', key: 'progressTranslating', subs: [String(p.done), String(p.total)] };
+    if (p && p.total && p.failed > 0) return { state: 'error', key: 'progressFailed', subs: [String(p.failed)] };
+    if (!engine && error) return { state: 'error', key: 'statusError', subs: [error] };
+    if ((p && p.done > 0) || engine) return { state: 'ok', key: 'progressReady' };
+    return { state: 'idle', key: 'chipIdle' };
+  }
+
+  function renderStatus() {
     if (!refs.status) return;
-    if (refs.chip && refs.chipText) {
-      refs.chip.className = 'ytr-chip';
-      if (engine) { refs.chip.classList.add('ytr-engine-' + engine.toLowerCase()); refs.chipText.textContent = engine; }
-      else if (error) { refs.chip.classList.add('ytr-engine-error'); refs.chipText.textContent = '!'; }
-      else refs.chipText.textContent = ns.t('chipIdle');
-    }
-    if (engine) {
-      refs.status.textContent = ns.t('statusEngine', [engine]);
-      if (refs.hint) refs.hint.hidden = (engine !== 'Google');
-    } else if (error) {
-      refs.status.textContent = ns.t('statusError', [error]);
-      if (refs.hint) refs.hint.hidden = true;
-    } else {
-      refs.status.textContent = ns.t('statusEngineNone');
-      if (refs.hint) refs.hint.hidden = true;
-    }
-  };
+    const p = pendingProgress, [engine, error] = pendingStatus || [];
+    const v = statusView(Boolean((getSettings() || {}).enabled), p, engine, error);
+    refs.dot.className = 'ytr-dot ytr-dot-' + v.state;
+    refs.status.textContent = ns.t(v.key, v.subs);
+    refs.engineName.textContent = engine && v.state !== 'off' ? engine : '';
+    refs.progBar.hidden = v.state !== 'busy';
+    refs.progFill.style.width = (p && p.total ? Math.round((p.done / p.total) * 100) : 0) + '%';
+    refs.retryBtn.hidden = v.state === 'off' || !(p && p.failed > 0);
+  }
+  ns.statusView = statusView;
 })();

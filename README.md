@@ -12,9 +12,9 @@ Translates YouTube captions into your preferred language and overlays them seaml
   - **Right click or Shift + click:** Opens the settings panel.
   - **Keyboard navigation:** Full support for `Esc` (closes menu or goes back), arrow keys, and `Enter`.
 - **YouTube gear-style settings panel:** A multi-page floating menu modeled after YouTube's native player settings:
-  - **Main menu:** Quick translation toggle, active translation status chip, progress bar with retry button, and links to sub-pages.
-  - **Language:** Select from 30+ target languages, toggle showing original subtitles alongside translations, or enable "wait for translation" mode.
-  - **Translation engine:** Select your active provider (**Auto**, **Google Translate**, **Google Gemini**, **Groq**, or a **Custom OpenAI-compatible** endpoint). In Auto mode, the extension automatically prioritizes Gemini -> Groq -> Custom -> Google. When an engine is explicitly selected, the extension **does not silently fall back** on failure, giving you clear visibility into provider errors (quota, invalid key, or network issue).
+  - **Main menu:** Translation switch, a single status line (progress, errors with retry, active engine), original text and learning mode switches, and links to sub-pages.
+  - **Target language:** Searchable list of 30+ languages.
+  - **Translation engine:** Turn on "wait for translation" mode, or select your active provider (**Auto**, **Google Translate**, **Google Gemini**, **Groq**, or a **Custom OpenAI-compatible** endpoint). In Auto mode, the extension automatically prioritizes Gemini -> Groq -> Custom -> Google. When an engine is explicitly selected, the extension **does not silently fall back** on failure, giving you clear visibility into provider errors (quota, invalid key, or network issue).
   - **Transcript:** View all captions and their translations side-by-side in real time.
     - Instant text search across original and translated text.
     - Click any sentence to jump the video to that timestamp.
@@ -28,6 +28,8 @@ Translates YouTube captions into your preferred language and overlays them seaml
     - Background box opacity (0% to 100%).
     - Text color presets (White, Yellow, Green, Cyan).
     - Original subtitle position (placed above or below translated text).
+  - **Settings page:** API keys, the glossary and general settings open from the toolbar icon, or in a tab from the panel's Translation engine page.
+  - The subtitle moves aside while the panel is open, so appearance changes are visible right away.
   - **Footer:** Installed version, keyboard shortcut and repository link.
 
 ### Translation & AI Engines

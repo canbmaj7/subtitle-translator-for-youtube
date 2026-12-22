@@ -6,114 +6,36 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <!-- Header Bar -->
   <header class="header">
-    <div class="header-left">
-      <img src="icons/icon48.png" alt="" class="header-icon" width="28" height="28">
-      <div class="header-meta">
-        <h1 class="header-title" data-i18n="extName">Subtitle Translator for YouTube</h1>
-        <span class="version-tag" id="version-tag"></span>
-      </div>
+    <img src="icons/icon48.png" alt="" class="header-icon" width="32" height="32">
+    <div class="header-meta">
+      <h1 class="header-title" data-i18n="panelTitle">Subtitle Translator</h1>
+      <p class="header-sub" id="engine-chip"><span class="chip-dot"></span><span id="engine-text" data-i18n="chipReady">Ready</span><span id="version-tag"></span></p>
     </div>
-    <div class="header-right">
-      <div class="chip chip-ready" id="engine-chip">
-        <span class="chip-dot"></span>
-        <span class="chip-text" id="engine-text" data-i18n="chipReady">Ready</span>
-      </div>
-    </div>
+    <label class="switch switch-lg" for="enabled">
+      <input type="checkbox" id="enabled" data-i18n-aria="rowTranslation">
+      <span class="switch-slider"></span>
+    </label>
   </header>
 
-  <!-- General Settings Card -->
-  <section class="card" aria-labelledby="card-general-title">
-    <h2 class="card-title" id="card-general-title" data-i18n="cardGeneral">General</h2>
-
-    <label class="row" for="enabled">
-      <span class="row-label" data-i18n="rowTranslation">Translation</span>
-      <span class="switch">
-        <input type="checkbox" id="enabled">
-        <span class="switch-slider"></span>
-      </span>
-    </label>
-
+  <section class="group">
     <div class="row">
       <label for="target" class="row-label" data-i18n="rowTargetLang">Target language</label>
       <select id="target" class="custom-select"></select>
     </div>
-
-    <label class="row" for="showOriginal">
-      <span class="row-label" data-i18n="rowShowOriginal">Show original text</span>
-      <span class="switch">
-        <input type="checkbox" id="showOriginal">
-        <span class="switch-slider"></span>
-      </span>
-    </label>
-
-    <label class="row" for="waitForTranslation">
-      <div class="row-label-wrap">
-        <span class="row-label" data-i18n="rowWaitForTranslation">Wait for translation</span>
-        <span class="row-desc" data-i18n="descWaitForTranslation">Pause briefly if translation is not ready yet</span>
-      </div>
-      <span class="switch">
-        <input type="checkbox" id="waitForTranslation">
-        <span class="switch-slider"></span>
-      </span>
-    </label>
-
     <div class="row">
-      <label for="size" class="row-label" data-i18n="rowFontSize">Font size</label>
-      <div class="slider-wrap">
-        <input type="range" id="size" min="60" max="200" step="10" class="custom-range">
-        <span id="sizeVal" class="slider-val">100%</span>
-      </div>
+      <label for="engine" class="row-label" data-i18n="navEngine">Translation engine</label>
+      <select id="engine" class="custom-select">
+        <option value="auto">Automatic</option>
+        <option value="google">Google</option>
+        <option value="gemini">Gemini</option>
+        <option value="groq">Groq</option>
+        <option value="custom">Custom</option>
+      </select>
     </div>
-  </section>
-
-  <!-- Translation Engine Card -->
-  <section class="card" aria-labelledby="card-engine-title">
-    <h2 class="card-title" id="card-engine-title" data-i18n="navEngine">Translation engine</h2>
-    <div class="engine-list" role="radiogroup" aria-labelledby="card-engine-title">
-      <label class="engine-opt" data-engine="auto" for="engine-auto">
-        <span class="engine-left">
-          <input type="radio" name="engine" id="engine-auto" value="auto">
-          <span class="engine-check" aria-hidden="true">✓</span>
-          <span class="engine-name" data-i18n="engineAuto">Automatic</span>
-        </span>
-      </label>
-      <label class="engine-opt" data-engine="google" for="engine-google">
-        <span class="engine-left">
-          <input type="radio" name="engine" id="engine-google" value="google">
-          <span class="engine-check" aria-hidden="true">✓</span>
-          <span class="engine-name" data-i18n="engineGoogle">Google</span>
-        </span>
-      </label>
-      <label class="engine-opt" data-engine="gemini" for="engine-gemini">
-        <span class="engine-left">
-          <input type="radio" name="engine" id="engine-gemini" value="gemini">
-          <span class="engine-check" aria-hidden="true">✓</span>
-          <span class="engine-name" data-i18n="engineGemini">Gemini</span>
-        </span>
-        <span class="engine-note" id="engine-note-gemini" hidden></span>
-      </label>
-      <label class="engine-opt" data-engine="groq" for="engine-groq">
-        <span class="engine-left">
-          <input type="radio" name="engine" id="engine-groq" value="groq">
-          <span class="engine-check" aria-hidden="true">✓</span>
-          <span class="engine-name" data-i18n="engineGroq">Groq</span>
-        </span>
-        <span class="engine-note" id="engine-note-groq" hidden></span>
-      </label>
-      <label class="engine-opt" data-engine="custom" for="engine-custom">
-        <span class="engine-left">
-          <input type="radio" name="engine" id="engine-custom" value="custom">
-          <span class="engine-check" aria-hidden="true">✓</span>
-          <span class="engine-name" data-i18n="engineCustom">Custom (OpenAI-compatible)</span>
-        </span>
-        <span class="engine-note" id="engine-note-custom" hidden></span>
-      </label>
-    </div>
-    <div class="quality-row" id="gemini-quality-wrap" hidden>
-      <span class="quality-label" data-i18n="labelGeminiQuality">Quality</span>
-      <div class="quality-group" role="radiogroup" aria-labelledby="card-engine-title">
+    <div class="row" id="gemini-quality-wrap" hidden>
+      <span class="row-label" id="quality-label" data-i18n="labelGeminiQuality">Quality</span>
+      <div class="quality-group" role="group" aria-labelledby="quality-label">
         <button type="button" class="quality-btn" data-quality="fast" data-i18n="qualityFast">Fast</button>
         <button type="button" class="quality-btn" data-quality="balanced" data-i18n="qualityBalanced">Balanced</button>
         <button type="button" class="quality-btn" data-quality="quality" data-i18n="qualityBest">Best</button>
@@ -122,18 +44,42 @@
     <div class="issue-box" id="engine-issue" role="status" aria-live="polite" hidden></div>
   </section>
 
-  <!-- AI / API Key Card -->
-  <section class="card" aria-labelledby="card-ai-title">
-    <h2 class="card-title" id="card-ai-title" data-i18n="cardAiTitle">Better translation (free API key)</h2>
-    <p class="card-desc" data-i18n="cardAiDesc">Without an API key, Google Translate is used. Adding an AI key enables context-aware, much more natural translations.</p>
+  <section class="group">
+    <label class="row" for="showOriginal">
+      <span class="row-text">
+        <span class="row-label" data-i18n="rowShowOriginal">Show original text</span>
+      </span>
+      <span class="switch"><input type="checkbox" id="showOriginal"><span class="switch-slider"></span></span>
+    </label>
+    <label class="row" for="learnMode">
+      <span class="row-text">
+        <span class="row-label" data-i18n="rowLearnMode">Language learning mode</span>
+      </span>
+      <span class="switch"><input type="checkbox" id="learnMode"><span class="switch-slider"></span></span>
+    </label>
+    <label class="row" for="waitForTranslation">
+      <span class="row-text">
+        <span class="row-label" data-i18n="rowWaitForTranslation">Wait for translation</span>
+      </span>
+      <span class="switch"><input type="checkbox" id="waitForTranslation"><span class="switch-slider"></span></span>
+    </label>
+    <div class="row">
+      <label for="size" class="row-label" data-i18n="rowFontSize">Font size</label>
+      <div class="slider-wrap">
+        <input type="range" id="size" min="60" max="200" step="5" class="custom-range">
+        <span id="sizeVal" class="slider-val">100%</span>
+      </div>
+    </div>
+  </section>
 
-    <!-- Gemini Key Field -->
-    <div class="field-group">
+  <section class="group" aria-labelledby="card-ai-title">
+    <h2 class="group-title" id="card-ai-title" data-i18n="cardAiTitle">Better translation (free API key)</h2>
+    <details class="fold" id="fold-gemini">
+      <summary><span class="row-label">Gemini</span><span class="tag" data-i18n="badgeRecommended">Recommended</span><span class="key-badge" id="geminiKey-badge" role="status" aria-live="polite" hidden></span><svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="fold-body">
+      <p class="desc" data-i18n="cardAiDesc">Without an API key, Google Translate is used.</p>
       <div class="field-header">
-        <div class="field-label-wrap">
-          <label for="geminiKey" class="field-label" data-i18n="labelGemini">Gemini API key</label>
-          <span class="badge badge-recommended" data-i18n="badgeRecommended">Recommended</span>
-        </div>
+        <label for="geminiKey" class="field-label" data-i18n="labelGemini">Gemini API key</label>
         <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" class="key-link" data-i18n="getKeyLink">Get key</a>
       </div>
       <div class="input-row">
@@ -141,20 +87,15 @@
           <input type="password" id="geminiKey" class="custom-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="placeholderGeminiKey" placeholder="AIza...">
           <button type="button" class="eye-btn" data-target="geminiKey" data-i18n-title="btnShowKey" aria-label="Show key"></button>
         </div>
-        <button type="button" class="test-btn" id="geminiKey-test" data-provider="gemini" data-i18n="btnTestKey">Test</button>
+        <button type="button" class="btn" id="geminiKey-test" data-provider="gemini" data-i18n="btnTestKey">Test</button>
       </div>
-      <div class="field-status">
-        <span class="key-badge" id="geminiKey-badge" role="status" aria-live="polite" hidden></span>
       </div>
-    </div>
-
-    <!-- Groq Key Field -->
-    <div class="field-group">
+    </details>
+    <details class="fold" id="fold-groq">
+      <summary><span class="row-label">Groq</span><span class="tag" data-i18n="badgeOptional">Backup, optional</span><span class="key-badge" id="groqKey-badge" role="status" aria-live="polite" hidden></span><svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="fold-body">
       <div class="field-header">
-        <div class="field-label-wrap">
-          <label for="groqKey" class="field-label" data-i18n="labelGroq">Groq API key</label>
-          <span class="badge badge-optional" data-i18n="badgeOptional">Backup, optional</span>
-        </div>
+        <label for="groqKey" class="field-label" data-i18n="labelGroq">Groq API key</label>
         <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer" class="key-link" data-i18n="getKeyLink">Get key</a>
       </div>
       <div class="input-row">
@@ -162,74 +103,50 @@
           <input type="password" id="groqKey" class="custom-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="placeholderGroqKey" placeholder="gsk_...">
           <button type="button" class="eye-btn" data-target="groqKey" data-i18n-title="btnShowKey" aria-label="Show key"></button>
         </div>
-        <button type="button" class="test-btn" id="groqKey-test" data-provider="groq" data-i18n="btnTestKey">Test</button>
+        <button type="button" class="btn" id="groqKey-test" data-provider="groq" data-i18n="btnTestKey">Test</button>
       </div>
-      <div class="field-status">
-        <span class="key-badge" id="groqKey-badge" role="status" aria-live="polite" hidden></span>
       </div>
-    </div>
+    </details>
+    <details class="fold" id="custom-section" hidden>
+      <summary><span class="row-label" data-i18n="engineCustom">Custom (OpenAI-compatible)</span><span class="key-badge" id="customKey-badge" role="status" aria-live="polite" hidden></span><svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="fold-body">
+      <div class="field-header">
+        <label for="customEndpoint" class="field-label" data-i18n="labelCustomEndpoint">Endpoint URL</label>
+        <span class="key-badge" id="customEndpoint-badge" role="status" aria-live="polite" hidden></span>
+      </div>
+      <div class="input-row">
+        <input type="url" id="customEndpoint" class="custom-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="placeholderCustomEndpoint" placeholder="https://api.openai.com/v1">
+        <button type="button" class="btn" id="customEndpoint-grant" data-i18n="btnGrantAccess">Grant access</button>
+      </div>
+      <div class="field-header">
+        <label for="customModel" class="field-label" data-i18n="labelCustomModel">Model name</label>
+      </div>
+      <div class="input-row">
+        <input type="text" id="customModel" class="custom-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="placeholderCustomModel" placeholder="gpt-4o-mini">
+      </div>
+      <div class="field-header">
+        <label for="customKey" class="field-label" data-i18n="labelCustomKey">API key</label>
 
-    <!-- Custom Engine Fields (only visible when engine is custom) -->
-    <div id="custom-section" class="custom-section" hidden>
-      <div class="field-group">
-        <div class="field-header">
-          <label for="customEndpoint" class="field-label" data-i18n="labelCustomEndpoint">Endpoint URL</label>
-        </div>
-        <div class="input-row">
-          <input type="url" id="customEndpoint" class="custom-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="placeholderCustomEndpoint" placeholder="https://api.openai.com/v1">
-          <button type="button" class="test-btn" id="customEndpoint-grant" data-i18n="btnGrantAccess">Grant access</button>
-        </div>
-        <div class="field-status">
-          <span class="key-badge" id="customEndpoint-badge" role="status" aria-live="polite" hidden></span>
-        </div>
       </div>
-
-      <div class="field-group">
-        <div class="field-header">
-          <label for="customModel" class="field-label" data-i18n="labelCustomModel">Model name</label>
+      <div class="input-row">
+        <div class="input-wrap">
+          <input type="password" id="customKey" class="custom-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="placeholderCustomKey" placeholder="sk-...">
+          <button type="button" class="eye-btn" data-target="customKey" data-i18n-title="btnShowKey" aria-label="Show key"></button>
         </div>
-        <div class="input-row">
-          <input type="text" id="customModel" class="custom-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="placeholderCustomModel" placeholder="gpt-4o-mini">
-        </div>
+        <button type="button" class="btn" id="customKey-test" data-provider="custom" data-i18n="btnTestKey">Test</button>
       </div>
-
-      <div class="field-group">
-        <div class="field-header">
-          <label for="customKey" class="field-label" data-i18n="labelCustomKey">API key</label>
-        </div>
-        <div class="input-row">
-          <div class="input-wrap">
-            <input type="password" id="customKey" class="custom-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="placeholderCustomKey" placeholder="sk-...">
-            <button type="button" class="eye-btn" data-target="customKey" data-i18n-title="btnShowKey" aria-label="Show key"></button>
-          </div>
-          <button type="button" class="test-btn" id="customKey-test" data-provider="custom" data-i18n="btnTestKey">Test</button>
-        </div>
-        <div class="field-status">
-          <span class="key-badge" id="customKey-badge" role="status" aria-live="polite" hidden></span>
-        </div>
       </div>
-    </div>
-
-    <p class="privacy-note" data-i18n="privacyNote">Keys are stored locally in this browser and never synced. Under Gemini's free tier, submitted subtitle text may be used by Google for product improvement.</p>
+    </details>
+    <details class="fold" id="fold-glossary">
+      <summary><span class="row-label" data-i18n="cardGlossaryTitle">Glossary</span><span class="tag" id="glossary-counter">0/50</span><svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="fold-body">
+        <label class="desc" for="glossary" data-i18n="cardGlossaryDesc">Custom term translations (max 50).</label>
+        <textarea id="glossary" class="custom-textarea" rows="4" spellcheck="false" autocomplete="off" data-i18n-placeholder="placeholderGlossary" placeholder="framework&#10;framework = translation"></textarea>
+      </div>
+    </details>
   </section>
 
-  <!-- Glossary Card -->
-  <section class="card" aria-labelledby="card-glossary-title">
-    <div class="field-header">
-      <h2 class="card-title" id="card-glossary-title" data-i18n="cardGlossaryTitle">Glossary</h2>
-      <span class="glossary-counter" id="glossary-counter">0/50</span>
-    </div>
-    <p class="card-desc" data-i18n="cardGlossaryDesc">Custom term translations (max 50). Examples: "framework" (keep untranslated), "framework = translation".</p>
-    <div class="glossary-wrap">
-      <textarea id="glossary" class="custom-textarea" rows="4" spellcheck="false" autocomplete="off" data-i18n-placeholder="placeholderGlossary" placeholder="framework&#10;framework = translation"></textarea>
-    </div>
-  </section>
-
-  <!-- Bottom Info / Status Bar -->
-  <footer class="footer-bar" id="footer-bar">
-    <span class="footer-dot" id="footer-dot"></span>
-    <span class="footer-text" id="footer-text" data-i18n="infoDefault">Translation starts automatically on videos with subtitles.</span>
-  </footer>
+  <p class="privacy-note" id="privacy-note" data-i18n="privacyNote">Keys are stored locally in this browser and never synced.</p>
 
   <script src="languages.js"></script>
   <script src="ui-pages.js"></script>

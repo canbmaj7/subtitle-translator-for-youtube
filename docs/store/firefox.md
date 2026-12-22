@@ -21,6 +21,7 @@
 ## What Changed in 0.8.0 (Release Notes)
 - New language learning mode: click any word of the original subtitle to see its meaning. Keys A / S / D jump to the previous, current and next sentence.
 - Drag the subtitle up or down on the video to move it. Reset the position on the Appearance page.
+- Redesigned panel and settings: cleaner look, language search, and the subtitle stays visible while you change its appearance.
 - Fixed: subtitles no longer disappear after rewinding a few seconds.
 
 ## What Changed in 0.7.0 (Release Notes)

@@ -45,19 +45,6 @@
     "message": "Schriftgröße",
     "description": "Label for font size slider"
   },
-  "statusEngine": {
-    "message": "Engine: $ENGINE$",
-    "description": "Current translation engine",
-    "placeholders": {
-      "engine": {
-        "content": "$1"
-      }
-    }
-  },
-  "statusEngineNone": {
-    "message": "Engine: —",
-    "description": "No engine active yet"
-  },
   "statusError": {
     "message": "Übersetzungsfehler: $ERROR$",
     "description": "Translation error message",
@@ -66,10 +53,6 @@
         "content": "$1"
       }
     }
-  },
-  "googleKeyHint": {
-    "message": "Füge im Erweiterungs-Popup einen API-Schlüssel für bessere Übersetzungen hinzu.",
-    "description": "Hint to add Gemini or Groq key"
   },
   "chipIdle": {
     "message": "Inaktiv",
@@ -82,10 +65,6 @@
   "chipError": {
     "message": "Fehler",
     "description": "Status chip text when last translation failed"
-  },
-  "cardGeneral": {
-    "message": "Allgemein",
-    "description": "General settings card heading"
   },
   "optgroupPopular": {
     "message": "Beliebte Sprachen",
@@ -163,10 +142,6 @@
     "message": "Schlüssel werden lokal im Browser gespeichert und nie synchronisiert. Mit einem Gemini- oder Groq-Schlüssel werden der Untertiteltext sowie Videotitel, Kanalname, ein kurzer Beschreibungsauszug und umliegende Sätze als Kontext an den Anbieter gesendet. Bei der kostenlosen Gemini-Nutzung können gesendete Inhalte von Google zur Produktverbesserung verwendet werden.",
     "description": "Privacy note for API keys"
   },
-  "infoDefault": {
-    "message": "Übersetzung startet bei Videos mit Untertiteln automatisch.",
-    "description": "Default hint in footer info bar"
-  },
   "btnRetry": {
     "message": "Wiederholen",
     "description": "btnRetry"
@@ -230,10 +205,6 @@
   "btnBack": {
     "message": "Zurück",
     "description": "Back button in subpages"
-  },
-  "navLanguage": {
-    "message": "Sprache",
-    "description": "Language subpage row"
   },
   "navEngine": {
     "message": "Übersetzungs-Engine",
@@ -451,10 +422,6 @@
     "message": "Schlüssel hinzufügen",
     "description": "Plain text prompt when key is missing"
   },
-  "keyAddInfo": {
-    "message": "Gib deinen API-Schlüssel im Erweiterungs-Popup über das Symbolleistensymbol ein",
-    "description": "Instruction shown when clicking Add key"
-  },
   "issueNokey": {
     "message": "Kein API-Schlüssel für die ausgewählte Engine hinterlegt.",
     "description": "Error message for nokey code"
@@ -506,5 +473,29 @@
   "placeholderGlossary": {
     "message": "framework\nframework = Übersetzung",
     "description": "Placeholder for glossary textarea"
+  },
+  "searchLanguage": {
+    "message": "Sprachen suchen",
+    "description": "Language search box"
+  },
+  "langNoMatch": {
+    "message": "Keine Sprache gefunden",
+    "description": "No language matches the search"
+  },
+  "engineAutoDesc": {
+    "message": "KI, wenn ein Schlüssel vorhanden ist, sonst Google",
+    "description": "Automatic engine description"
+  },
+  "engineGoogleDesc": {
+    "message": "Kostenlos, kein Schlüssel nötig",
+    "description": "Google engine description"
+  },
+  "engineAiDesc": {
+    "message": "Versteht den Kontext, Schlüssel nötig",
+    "description": "AI engine description"
+  },
+  "btnManageKeys": {
+    "message": "API-Schlüssel und Glossar",
+    "description": "Opens the settings page with API keys"
   }
 }

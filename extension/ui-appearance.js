@@ -114,7 +114,7 @@
   }
 
   function build(ctx) {
-    const { getSettings, setSetting, showPage, makeBackHeader } = ctx;
+    const { getSettings, setSetting, showPage, makeBackHeader, makeSegment } = ctx;
     const page = el('div', 'ytr-page');
     page.hidden = true;
 
@@ -138,8 +138,8 @@
       (v) => setSetting('bgOpacity', v)
     );
 
-    const colorLabel = el('div', 'ytr-section-label', ns.t('rowTextColor'));
-    const colorGroup = el('div', 'ytr-color-row');
+    const colorRow = el('div', 'ytr-quality-row');
+    const colorGroup = el('div', 'ytr-color-group');
     colorGroup.setAttribute('role', 'radiogroup');
     colorGroup.setAttribute('aria-label', ns.t('rowTextColor'));
     const colorBtns = {};
@@ -154,8 +154,7 @@
       b.title = name;
       const swatch = el('span', 'ytr-color-swatch');
       swatch.style.backgroundColor = preset.hex;
-      const lbl = el('span', 'ytr-color-name', name);
-      b.append(swatch, lbl);
+      b.append(swatch);
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         setSetting('textColor', preset.id);
@@ -164,35 +163,25 @@
       colorBtns[preset.id] = b;
     }
 
-    const posLabel = el('div', 'ytr-section-label', ns.t('rowOrigPosition'));
-    const posItems = {};
-    const posWrap = el('div', 'ytr-pos-list');
-    for (const [posId, msgKey] of [['above', 'origPosAbove'], ['below', 'origPosBelow']]) {
-      const item = el('div', 'ytr-row ytr-menuitem ytr-radio-row');
-      item.setAttribute('role', 'menuitemradio');
-      item.setAttribute('aria-checked', 'false');
-      item.tabIndex = 0;
-      item.append(el('span', 'ytr-radio-check', '✓'), el('span', 'ytr-row-label', ns.t(msgKey)));
-      item.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setSetting('origPosition', posId);
-      });
-      posWrap.appendChild(item);
-      posItems[posId] = item;
-    }
+    colorRow.append(el('span', 'ytr-row-label', ns.t('rowTextColor')), colorGroup);
+
+    const pos = makeSegment(ns.t('rowOrigPosition'), [['above', ns.t('origPosAbove')], ['below', ns.t('origPosBelow')]], (id) => setSetting('origPosition', id));
+    pos.row.classList.add('ytr-stack');
 
     const backRow = makeBackHeader
       ? makeBackHeader(ns.t('navAppearance'), () => showPage('main'))
       : el('div', 'ytr-row ytr-back-row', ns.t('navAppearance'));
 
     // Dikey konum: videoda sürüklenir, buradan sıfırlanır
-    const dragLabel = el('div', 'ytr-section-label', ns.t('rowSubtitlePosition'));
-    const dragHint = el('div', 'ytr-hint ytr-drag-hint', ns.t('dragHint'));
+    const dragRow = el('div', 'ytr-quality-row');
+    const dragText = el('div', 'ytr-row-text');
+    dragText.append(el('span', 'ytr-row-label', ns.t('rowSubtitlePosition')), el('span', 'ytr-row-sub', ns.t('dragHint')));
     const resetPos = el('button', 'ytr-action-btn ytr-reset-pos', ns.t('btnResetPosition'));
     resetPos.type = 'button'; resetPos.setAttribute('role', 'menuitem');
     resetPos.addEventListener('click', (e) => { e.stopPropagation(); setSetting('posY', 0); });
+    dragRow.append(dragText, resetPos);
 
-    page.append(backRow, sizeSlider.wrap, bgSlider.wrap, colorLabel, colorGroup, posLabel, posWrap, dragLabel, dragHint, resetPos);
+    page.append(backRow, sizeSlider.wrap, bgSlider.wrap, colorRow, pos.row, el('div', 'ytr-sep'), dragRow);
 
     function refresh() {
       resetPos.disabled = !(getSettings && Number((getSettings() || {}).posY) > 0);
@@ -204,11 +193,7 @@
         b.classList.toggle('ytr-selected', active);
         b.setAttribute('aria-checked', String(active));
       }
-      for (const [id, item] of Object.entries(posItems)) {
-        const active = id === app.origPosition;
-        item.classList.toggle('ytr-selected', active);
-        item.setAttribute('aria-checked', String(active));
-      }
+      pos.setValue(app.origPosition);
     }
 
     return { page, refresh };

@@ -45,19 +45,6 @@
     "message": "Размер шрифта",
     "description": "Label for font size slider"
   },
-  "statusEngine": {
-    "message": "Движок: $ENGINE$",
-    "description": "Current translation engine",
-    "placeholders": {
-      "engine": {
-        "content": "$1"
-      }
-    }
-  },
-  "statusEngineNone": {
-    "message": "Движок: —",
-    "description": "No engine active yet"
-  },
   "statusError": {
     "message": "Ошибка перевода: $ERROR$",
     "description": "Translation error message",
@@ -66,10 +53,6 @@
         "content": "$1"
       }
     }
-  },
-  "googleKeyHint": {
-    "message": "Добавьте API-ключ во всплывающем окне расширения для более качественного перевода.",
-    "description": "Hint to add Gemini or Groq key"
   },
   "chipIdle": {
     "message": "Ожидание",
@@ -82,10 +65,6 @@
   "chipError": {
     "message": "Ошибка",
     "description": "Status chip text when last translation failed"
-  },
-  "cardGeneral": {
-    "message": "Общие",
-    "description": "General settings card heading"
   },
   "optgroupPopular": {
     "message": "Популярные языки",
@@ -163,10 +142,6 @@
     "message": "Ключи хранятся локально в этом браузере и никогда не синхронизируются. При использовании ключа Gemini или Groq текст субтитров вместе с названием видео, названием канала, кратким фрагментом описания и соседними предложениями отправляется провайдеру в качестве контекста. На бесплатном тарифе Gemini отправленный контент может использоваться Google для улучшения продуктов.",
     "description": "Privacy note for API keys"
   },
-  "infoDefault": {
-    "message": "Перевод запускается автоматически для видео с субтитрами.",
-    "description": "Default hint in footer info bar"
-  },
   "btnRetry": {
     "message": "Повторить",
     "description": "btnRetry"
@@ -230,10 +205,6 @@
   "btnBack": {
     "message": "Назад",
     "description": "Back button in subpages"
-  },
-  "navLanguage": {
-    "message": "Язык",
-    "description": "Language subpage row"
   },
   "navEngine": {
     "message": "Движок перевода",
@@ -451,10 +422,6 @@
     "message": "Добавить ключ",
     "description": "Plain text prompt when key is missing"
   },
-  "keyAddInfo": {
-    "message": "Введите API-ключ во всплывающем окне расширения на панели инструментов",
-    "description": "Instruction shown when clicking Add key"
-  },
   "issueNokey": {
     "message": "API-ключ для выбранного движка не добавлен.",
     "description": "Error message for nokey code"
@@ -506,5 +473,29 @@
   "placeholderGlossary": {
     "message": "framework\nframework = перевод",
     "description": "Placeholder for glossary textarea"
+  },
+  "searchLanguage": {
+    "message": "Поиск языка",
+    "description": "Language search box"
+  },
+  "langNoMatch": {
+    "message": "Язык не найден",
+    "description": "No language matches the search"
+  },
+  "engineAutoDesc": {
+    "message": "ИИ, если добавлен ключ, иначе Google",
+    "description": "Automatic engine description"
+  },
+  "engineGoogleDesc": {
+    "message": "Бесплатно, ключ не нужен",
+    "description": "Google engine description"
+  },
+  "engineAiDesc": {
+    "message": "Понимает контекст, нужен ключ",
+    "description": "AI engine description"
+  },
+  "btnManageKeys": {
+    "message": "API-ключи и глоссарий",
+    "description": "Opens the settings page with API keys"
   }
 }

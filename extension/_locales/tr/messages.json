@@ -45,19 +45,6 @@
     "message": "Yazı boyutu",
     "description": "Label for font size slider"
   },
-  "statusEngine": {
-    "message": "Motor: $ENGINE$",
-    "description": "Current translation engine",
-    "placeholders": {
-      "engine": {
-        "content": "$1"
-      }
-    }
-  },
-  "statusEngineNone": {
-    "message": "Motor: —",
-    "description": "No engine active yet"
-  },
   "statusError": {
     "message": "Çeviri hatası: $ERROR$",
     "description": "Translation error message",
@@ -66,10 +53,6 @@
         "content": "$1"
       }
     }
-  },
-  "googleKeyHint": {
-    "message": "Daha iyi çeviri için eklenti simgesinden API anahtarı ekleyebilirsiniz.",
-    "description": "Hint to add Gemini or Groq key"
   },
   "chipIdle": {
     "message": "Boşta",
@@ -82,10 +65,6 @@
   "chipError": {
     "message": "Hata",
     "description": "Status chip text when last translation failed"
-  },
-  "cardGeneral": {
-    "message": "Genel",
-    "description": "General settings card heading"
   },
   "optgroupPopular": {
     "message": "Sık kullanılanlar",
@@ -163,10 +142,6 @@
     "message": "Anahtarlar yalnızca bu tarayıcıda saklanır, senkronlanmaz. Gemini veya Groq anahtarıyla, altyazı metni ile birlikte video başlığı, kanal adı, kısa açıklama özeti ve yakındaki cümleler bağlam olarak o sağlayıcıya gönderilir. Gemini ücretsiz katmanında gönderilen içerik Google tarafından ürün geliştirmede kullanılabilir.",
     "description": "Privacy note for API keys"
   },
-  "infoDefault": {
-    "message": "Altyazılı bir videoda çeviri otomatik başlar.",
-    "description": "Default hint in footer info bar"
-  },
   "btnRetry": {
     "message": "Yeniden dene",
     "description": "btnRetry"
@@ -231,10 +206,6 @@
     "message": "Geri",
     "description": "Back button in subpages"
   },
-  "navLanguage": {
-    "message": "Dil",
-    "description": "Language subpage row"
-  },
   "navEngine": {
     "message": "Çeviri motoru",
     "description": "Translation engine subpage row"
@@ -248,7 +219,7 @@
     "description": "Appearance subpage row"
   },
   "rowBgOpacity": {
-    "message": "Arka plan saydamlığı",
+    "message": "Arka plan koyuluğu",
     "description": "Label for background opacity slider"
   },
   "rowTextColor": {
@@ -451,10 +422,6 @@
     "message": "Anahtar ekle",
     "description": "Plain text prompt when key is missing"
   },
-  "keyAddInfo": {
-    "message": "Anahtarı eklenti simgesindeki (araç çubuğu) pencereden gir",
-    "description": "Instruction shown when clicking Add key"
-  },
   "issueNokey": {
     "message": "Seçili motor için API anahtarı eklenmemiş.",
     "description": "Error message for nokey code"
@@ -506,5 +473,29 @@
   "placeholderGlossary": {
     "message": "framework\nframework = çerçeve",
     "description": "Placeholder for glossary textarea"
+  },
+  "searchLanguage": {
+    "message": "Dil ara",
+    "description": "Language search box"
+  },
+  "langNoMatch": {
+    "message": "Dil bulunamadı",
+    "description": "No language matches the search"
+  },
+  "engineAutoDesc": {
+    "message": "Anahtar eklediysen yapay zekâ, yoksa Google",
+    "description": "Automatic engine description"
+  },
+  "engineGoogleDesc": {
+    "message": "Ücretsiz, anahtar gerekmez",
+    "description": "Google engine description"
+  },
+  "engineAiDesc": {
+    "message": "Bağlamı anlar, anahtar gerekir",
+    "description": "AI engine description"
+  },
+  "btnManageKeys": {
+    "message": "API anahtarları ve sözlük",
+    "description": "Opens the settings page with API keys"
   }
 }

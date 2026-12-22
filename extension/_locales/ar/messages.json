@@ -45,19 +45,6 @@
     "message": "حجم الخط",
     "description": "Label for font size slider"
   },
-  "statusEngine": {
-    "message": "المحرك: $ENGINE$",
-    "description": "Current translation engine",
-    "placeholders": {
-      "engine": {
-        "content": "$1"
-      }
-    }
-  },
-  "statusEngineNone": {
-    "message": "المحرك: —",
-    "description": "No engine active yet"
-  },
   "statusError": {
     "message": "خطأ في الترجمة: $ERROR$",
     "description": "Translation error message",
@@ -66,10 +53,6 @@
         "content": "$1"
       }
     }
-  },
-  "googleKeyHint": {
-    "message": "أضف مفتاح API من نافذة الإضافة للحصول على ترجمات بجودة أعلى.",
-    "description": "Hint to add Gemini or Groq key"
   },
   "chipIdle": {
     "message": "خامل",
@@ -82,10 +65,6 @@
   "chipError": {
     "message": "خطأ",
     "description": "Status chip text when last translation failed"
-  },
-  "cardGeneral": {
-    "message": "عام",
-    "description": "General settings card heading"
   },
   "optgroupPopular": {
     "message": "اللغات الشائعة",
@@ -163,10 +142,6 @@
     "message": "تُحفظ المفاتيح محلياً في هذا المتصفح ولا تتم مزامنتها أبداً. عند استخدام مفتاح Gemini أو Groq، يتم إرسال نص الترجمة مع عنوان الفيديو واسم القناة ومقتطف قصير من الوصف والجمل المجاورة إلى المزود كسياق. في الفئة المجانية لـ Gemini، قد تستخدم Google المحتوى المرسل لتحسين المنتجات.",
     "description": "Privacy note for API keys"
   },
-  "infoDefault": {
-    "message": "تبدأ الترجمة تلقائياً في مقاطع الفيديو التي تحتوي على ترجمات.",
-    "description": "Default hint in footer info bar"
-  },
   "btnRetry": {
     "message": "إعادة المحاولة",
     "description": "btnRetry"
@@ -230,10 +205,6 @@
   "btnBack": {
     "message": "رجوع",
     "description": "Back button in subpages"
-  },
-  "navLanguage": {
-    "message": "اللغة",
-    "description": "Language subpage row"
   },
   "navEngine": {
     "message": "محرك الترجمة",
@@ -308,8 +279,8 @@
     "description": "Reset subtitle position button"
   },
   "searchPlaceholder": {
-    "message": "البحث في الترجمات…"
-    ,"description": "Placeholder for transcript search input"
+    "message": "البحث في الترجمات…",
+    "description": "Placeholder for transcript search input"
   },
   "transcriptEmpty": {
     "message": "لم يتم تحميل أي ترجمة بعد.",
@@ -451,10 +422,6 @@
     "message": "إضافة مفتاح",
     "description": "Plain text prompt when key is missing"
   },
-  "keyAddInfo": {
-    "message": "أدخل مفتاح API في نافذة الإضافة من أيقونة شريط الأدوات",
-    "description": "Instruction shown when clicking Add key"
-  },
   "issueNokey": {
     "message": "لم تتم إضافة مفتاح API للمحرك المحدد.",
     "description": "Error message for nokey code"
@@ -506,5 +473,29 @@
   "placeholderGlossary": {
     "message": "framework\nframework = ترجمة",
     "description": "Placeholder for glossary textarea"
+  },
+  "searchLanguage": {
+    "message": "ابحث عن لغة",
+    "description": "Language search box"
+  },
+  "langNoMatch": {
+    "message": "لم يتم العثور على لغة",
+    "description": "No language matches the search"
+  },
+  "engineAutoDesc": {
+    "message": "ذكاء اصطناعي إن أضفت مفتاحًا، وإلا Google",
+    "description": "Automatic engine description"
+  },
+  "engineGoogleDesc": {
+    "message": "مجاني، بلا مفتاح",
+    "description": "Google engine description"
+  },
+  "engineAiDesc": {
+    "message": "يفهم السياق ويتطلب مفتاحًا",
+    "description": "AI engine description"
+  },
+  "btnManageKeys": {
+    "message": "مفاتيح API والمسرد",
+    "description": "Opens the settings page with API keys"
   }
 }

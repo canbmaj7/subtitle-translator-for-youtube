@@ -213,11 +213,11 @@ const keysToCheck = [
   'issueNokey', 'issueInvalid', 'issueQuota', 'issueNetwork',
   'issueTimeout', 'issueServer', 'issueMismatch', 'issueUnknown',
   'keyStatusValid', 'keyStatusInvalid', 'keyStatusQuota',
-  'keyStatusNetwork', 'keyStatusUnchecked', 'keyStatusMissing', 'keyAddInfo',
+  'keyStatusNetwork', 'keyStatusUnchecked', 'keyStatusMissing', 'searchLanguage', 'langNoMatch', 'engineAutoDesc', 'engineGoogleDesc', 'engineAiDesc', 'btnManageKeys',
   'btnTestKey', 'keyStatusTesting', 'keyBadgeInvalid', 'keyBadgeNetwork', 'engineNoKey',
   'engineAuto', 'engineGoogle', 'engineGemini', 'engineGroq',
   'toastTranslationOn', 'toastTranslationOff', 'btnBack',
-  'navLanguage', 'navEngine', 'navTranscript', 'navAppearance',
+  'rowTargetLang', 'navEngine', 'navTranscript', 'navAppearance',
   'noteNoCaptions', 'btnTranslateAll', 'noteCcOff', 'btnRetranslate',
   'rowLearnMode', 'descLearnMode', 'lookupFailed', 'rowSubtitlePosition', 'dragHint', 'btnResetPosition',
   'rowRepoPrivacy', 'rowFontSize', 'rowBgOpacity',
@@ -782,7 +782,7 @@ globalThis.YTR.initUI(() => ({ enabled: true, target: 'tr', engine: 'google', ge
 globalThis.setInterval = origSetInterval;
 
 const btnEl = rightControls.querySelector('.ytr-btn');
-assert.equal(btnEl.children[0].children[2].textContent, 'FR', 'düğme ikonu ns.getTarget dil kodunu göstermeli');
+assert.equal(btnEl.querySelector('text').textContent, 'FR', 'düğme ikonu ns.getTarget dil kodunu göstermeli');
 assert.ok(btnEl.title.includes('French'), 'düğme başlığı ns.getTarget dil adını kullanmalı');
 
 globalThis.YTR.setNote('noteNoCaptions');
@@ -800,6 +800,23 @@ assert.equal(
   false,
   'gizli geminiQualityRow içindeki kalite düğmeleri getActiveMenuItems listesine girmemeli'
 );
+
+// Durum satırı: kapalı > ilerleme > bölüm hatası > motor hatası > hazır > boşta
+const view = globalThis.YTR.statusView;
+assert.equal(view(false, { total: 5, done: 1, active: true }, 'Google').state, 'off');
+assert.deepEqual(view(true, { total: 5, done: 1, failed: 0, active: true }, ''), { state: 'busy', key: 'progressTranslating', subs: ['1', '5'] });
+assert.equal(view(true, { total: 5, done: 1, failed: 2, active: false }, 'Google').state, 'error');
+assert.equal(view(true, null, '', 'boom').key, 'statusError');
+assert.equal(view(true, { total: 5, done: 3, failed: 0, active: false }, 'Google').state, 'ok');
+assert.equal(view(true, null, '').state, 'idle');
+
+// Dil araması: aksan, büyük harf ve kod
+const names = { tr: 'Turkish (Türkçe)', de: 'German (Deutsch)', id: 'Indonesian' };
+const find = (q) => UI.matchLangs(Object.keys(names), (c) => names[c], q);
+assert.deepEqual(find('TURKCE'), ['tr']);
+assert.deepEqual(find('de'), ['de']);
+assert.deepEqual(find(''), ['tr', 'de', 'id']);
+assert.deepEqual(find('zzz'), []);
 
 delete globalThis.document;
 

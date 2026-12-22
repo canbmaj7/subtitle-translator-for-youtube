@@ -45,19 +45,6 @@
     "message": "Tamaño de fuente",
     "description": "Label for font size slider"
   },
-  "statusEngine": {
-    "message": "Motor: $ENGINE$",
-    "description": "Current translation engine",
-    "placeholders": {
-      "engine": {
-        "content": "$1"
-      }
-    }
-  },
-  "statusEngineNone": {
-    "message": "Motor: —",
-    "description": "No engine active yet"
-  },
   "statusError": {
     "message": "Error de traducción: $ERROR$",
     "description": "Translation error message",
@@ -66,10 +53,6 @@
         "content": "$1"
       }
     }
-  },
-  "googleKeyHint": {
-    "message": "Añade una clave de API desde la ventana emergente para obtener traducciones de mayor calidad.",
-    "description": "Hint to add Gemini or Groq key"
   },
   "chipIdle": {
     "message": "Inactivo",
@@ -82,10 +65,6 @@
   "chipError": {
     "message": "Error",
     "description": "Status chip text when last translation failed"
-  },
-  "cardGeneral": {
-    "message": "General",
-    "description": "General settings card heading"
   },
   "optgroupPopular": {
     "message": "Idiomas populares",
@@ -163,10 +142,6 @@
     "message": "Las claves se guardan localmente en este navegador y nunca se sincronizan. Con una clave de Gemini o Groq, el texto de los subtítulos junto con el título del video, canal, breve descripción y oraciones cercanas se envían al proveedor como contexto. En el plan gratuito de Gemini, Google puede usar el contenido enviado para mejorar productos.",
     "description": "Privacy note for API keys"
   },
-  "infoDefault": {
-    "message": "La traducción se inicia automáticamente en videos con subtítulos.",
-    "description": "Default hint in footer info bar"
-  },
   "btnRetry": {
     "message": "Reintentar",
     "description": "btnRetry"
@@ -230,10 +205,6 @@
   "btnBack": {
     "message": "Atrás",
     "description": "Back button in subpages"
-  },
-  "navLanguage": {
-    "message": "Idioma",
-    "description": "Language subpage row"
   },
   "navEngine": {
     "message": "Motor de traducción",
@@ -451,10 +422,6 @@
     "message": "Añadir clave",
     "description": "Plain text prompt when key is missing"
   },
-  "keyAddInfo": {
-    "message": "Introduce tu clave de API en la ventana emergente desde el icono de la barra de herramientas",
-    "description": "Instruction shown when clicking Add key"
-  },
   "issueNokey": {
     "message": "No se ha añadido ninguna clave de API para el motor seleccionado.",
     "description": "Error message for nokey code"
@@ -506,5 +473,29 @@
   "placeholderGlossary": {
     "message": "framework\nframework = traducción",
     "description": "Placeholder for glossary textarea"
+  },
+  "searchLanguage": {
+    "message": "Buscar idiomas",
+    "description": "Language search box"
+  },
+  "langNoMatch": {
+    "message": "No se encontró ningún idioma",
+    "description": "No language matches the search"
+  },
+  "engineAutoDesc": {
+    "message": "IA si añadiste una clave; si no, Google",
+    "description": "Automatic engine description"
+  },
+  "engineGoogleDesc": {
+    "message": "Gratis, sin clave",
+    "description": "Google engine description"
+  },
+  "engineAiDesc": {
+    "message": "Entiende el contexto, requiere clave",
+    "description": "AI engine description"
+  },
+  "btnManageKeys": {
+    "message": "Claves de API y glosario",
+    "description": "Opens the settings page with API keys"
   }
 }

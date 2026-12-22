@@ -45,19 +45,6 @@
     "message": "Font size",
     "description": "Label for font size slider"
   },
-  "statusEngine": {
-    "message": "Engine: $ENGINE$",
-    "description": "Current translation engine",
-    "placeholders": {
-      "engine": {
-        "content": "$1"
-      }
-    }
-  },
-  "statusEngineNone": {
-    "message": "Engine: —",
-    "description": "No engine active yet"
-  },
   "statusError": {
     "message": "Translation error: $ERROR$",
     "description": "Translation error message",
@@ -66,10 +53,6 @@
         "content": "$1"
       }
     }
-  },
-  "googleKeyHint": {
-    "message": "Add an API key from the extension popup for higher quality translations.",
-    "description": "Hint to add Gemini or Groq key"
   },
   "chipIdle": {
     "message": "Idle",
@@ -82,10 +65,6 @@
   "chipError": {
     "message": "Error",
     "description": "Status chip text when last translation failed"
-  },
-  "cardGeneral": {
-    "message": "General",
-    "description": "General settings card heading"
   },
   "optgroupPopular": {
     "message": "Popular languages",
@@ -163,10 +142,6 @@
     "message": "Keys are stored locally in this browser and never synced. With a Gemini or Groq key, the subtitle text plus the video title, channel name, a short description excerpt and nearby sentences are sent to that provider as context. Under Gemini's free tier, submitted content may be used by Google for product improvement.",
     "description": "Privacy note for API keys"
   },
-  "infoDefault": {
-    "message": "Translation starts automatically on videos with subtitles.",
-    "description": "Default hint in footer info bar"
-  },
   "btnRetry": {
     "message": "Retry",
     "description": "btnRetry"
@@ -230,10 +205,6 @@
   "btnBack": {
     "message": "Back",
     "description": "Back button in subpages"
-  },
-  "navLanguage": {
-    "message": "Language",
-    "description": "Language subpage row"
   },
   "navEngine": {
     "message": "Translation engine",
@@ -451,10 +422,6 @@
     "message": "Add key",
     "description": "Plain text prompt when key is missing"
   },
-  "keyAddInfo": {
-    "message": "Enter your API key in the extension popup from the toolbar icon",
-    "description": "Instruction shown when clicking Add key"
-  },
   "issueNokey": {
     "message": "No API key added for the selected engine.",
     "description": "Error message for nokey code"
@@ -506,5 +473,29 @@
   "placeholderGlossary": {
     "message": "framework\nframework = translation",
     "description": "Placeholder for glossary textarea"
+  },
+  "searchLanguage": {
+    "message": "Search languages",
+    "description": "Language search box"
+  },
+  "langNoMatch": {
+    "message": "No language found",
+    "description": "No language matches the search"
+  },
+  "engineAutoDesc": {
+    "message": "AI if you added a key, otherwise Google",
+    "description": "Automatic engine description"
+  },
+  "engineGoogleDesc": {
+    "message": "Free, no key needed",
+    "description": "Google engine description"
+  },
+  "engineAiDesc": {
+    "message": "Understands context, needs a key",
+    "description": "AI engine description"
+  },
+  "btnManageKeys": {
+    "message": "API keys and glossary",
+    "description": "Opens the settings page with API keys"
   }
 }

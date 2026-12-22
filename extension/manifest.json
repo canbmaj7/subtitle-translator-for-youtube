@@ -25,6 +25,10 @@
       "description": "__MSG_cmdToggleTranslation__"
     }
   },
+  "options_ui": {
+    "page": "popup.html",
+    "open_in_tab": true
+  },
   "background": {
     "service_worker": "background.js"
   },

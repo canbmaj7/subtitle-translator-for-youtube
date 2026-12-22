@@ -39,7 +39,7 @@
 
   function build(ctx) {
     const { getSettings, showPage, makeBackHeader } = ctx;
-    const page = el('div', 'ytr-page ytr-trans-page'); page.hidden = true;
+    const page = el('div', 'ytr-page ytr-list-page'); page.hidden = true;
     const backRow = makeBackHeader ? makeBackHeader(ns.t('navTranscript'), () => showPage('main')) : el('div', 'ytr-row ytr-back-row', ns.t('navTranscript'));
 
     // Arama kutusu

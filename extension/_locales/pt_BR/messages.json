@@ -45,19 +45,6 @@
     "message": "Tamanho da fonte",
     "description": "Label for font size slider"
   },
-  "statusEngine": {
-    "message": "Mecanismo: $ENGINE$",
-    "description": "Current translation engine",
-    "placeholders": {
-      "engine": {
-        "content": "$1"
-      }
-    }
-  },
-  "statusEngineNone": {
-    "message": "Mecanismo: —",
-    "description": "No engine active yet"
-  },
   "statusError": {
     "message": "Erro de tradução: $ERROR$",
     "description": "Translation error message",
@@ -66,10 +53,6 @@
         "content": "$1"
       }
     }
-  },
-  "googleKeyHint": {
-    "message": "Adicione uma chave de API no popup da extensão para traduções de melhor qualidade.",
-    "description": "Hint to add Gemini or Groq key"
   },
   "chipIdle": {
     "message": "Ocioso",
@@ -82,10 +65,6 @@
   "chipError": {
     "message": "Erro",
     "description": "Status chip text when last translation failed"
-  },
-  "cardGeneral": {
-    "message": "Geral",
-    "description": "General settings card heading"
   },
   "optgroupPopular": {
     "message": "Idiomas populares",
@@ -163,10 +142,6 @@
     "message": "As chaves são armazenadas localmente neste navegador e nunca sincronizadas. Com uma chave do Gemini ou Groq, o texto da legenda, junto com o título do vídeo, nome do canal, um breve trecho da descrição e frases vizinhas, é enviado ao provedor como contexto. No plano gratuito do Gemini, o conteúdo enviado pode ser usado pelo Google para aprimoramento de produtos.",
     "description": "Privacy note for API keys"
   },
-  "infoDefault": {
-    "message": "A tradução é iniciada automaticamente em vídeos com legendas.",
-    "description": "Default hint in footer info bar"
-  },
   "btnRetry": {
     "message": "Tentar novamente",
     "description": "btnRetry"
@@ -230,10 +205,6 @@
   "btnBack": {
     "message": "Voltar",
     "description": "Back button in subpages"
-  },
-  "navLanguage": {
-    "message": "Idioma",
-    "description": "Language subpage row"
   },
   "navEngine": {
     "message": "Mecanismo de tradução",
@@ -451,10 +422,6 @@
     "message": "Adicionar chave",
     "description": "Plain text prompt when key is missing"
   },
-  "keyAddInfo": {
-    "message": "Insira sua chave de API no popup da extensão a partir do ícone da barra de ferramentas",
-    "description": "Instruction shown when clicking Add key"
-  },
   "issueNokey": {
     "message": "Nenhuma chave de API adicionada para o mecanismo selecionado.",
     "description": "Error message for nokey code"
@@ -506,5 +473,29 @@
   "placeholderGlossary": {
     "message": "framework\nframework = tradução",
     "description": "Placeholder for glossary textarea"
+  },
+  "searchLanguage": {
+    "message": "Buscar idiomas",
+    "description": "Language search box"
+  },
+  "langNoMatch": {
+    "message": "Nenhum idioma encontrado",
+    "description": "No language matches the search"
+  },
+  "engineAutoDesc": {
+    "message": "IA se você adicionou uma chave; senão, Google",
+    "description": "Automatic engine description"
+  },
+  "engineGoogleDesc": {
+    "message": "Grátis, sem chave",
+    "description": "Google engine description"
+  },
+  "engineAiDesc": {
+    "message": "Entende o contexto, requer chave",
+    "description": "AI engine description"
+  },
+  "btnManageKeys": {
+    "message": "Chaves de API e glossário",
+    "description": "Opens the settings page with API keys"
   }
 }

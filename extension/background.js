@@ -1184,6 +1184,7 @@ function handleMessage(msg, _sender, sendResponse) {
       .catch(() => sendResponse({ ok: false }));
     return true;
   }
+  if (msg && msg.type === 'openSettings') { chrome.runtime.openOptionsPage(); return false; }
   if (msg && msg.type === 'clearCooldown') {
     clearCooldowns();
     sendResponse({ ok: true });

@@ -17,9 +17,12 @@
   document.querySelectorAll('[data-i18n-title]').forEach((e) => { const v = t(e.getAttribute('data-i18n-title')); if (v) e.title = v; });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((e) => { const v = t(e.getAttribute('data-i18n-placeholder')); if (v) e.placeholder = v; });
 
+  document.querySelectorAll('[data-i18n-aria]').forEach((e) => { const v = t(e.getAttribute('data-i18n-aria')); if (v) e.setAttribute('aria-label', v); });
+  try { if (ns.isRtl && ns.isRtl(chrome.i18n.getUILanguage())) document.documentElement.dir = 'rtl'; } catch (_) {}
+
   const vTag = document.getElementById('version-tag');
   if (vTag && typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) {
-    vTag.textContent = 'v' + chrome.runtime.getManifest().version;
+    vTag.textContent = '· v' + chrome.runtime.getManifest().version;
   }
 
   const selTarget = document.getElementById('target');
@@ -36,19 +39,18 @@
   addGroup(t('optgroupPopular'), popular.filter((c) => allLangs.includes(c)));
   addGroup(t('optgroupAll'), allLangs.filter((c) => !popular.includes(c)).sort((a, b) => labelOf(a).localeCompare(b, undefined, { sensitivity: 'base' })));
 
-  const syncDefaults = { enabled: true, showOriginal: false, waitForTranslation: false, size: 100, target: ns.defaultTarget ? ns.defaultTarget() : 'en', engine: 'auto', geminiModel: 'fast' };
+  const syncDefaults = { enabled: true, showOriginal: false, waitForTranslation: false, learnMode: false, size: 100, target: ns.defaultTarget ? ns.defaultTarget() : 'en', engine: 'auto', geminiModel: 'fast' };
   const elEnabled = document.getElementById('enabled');
   const elOrig = document.getElementById('showOriginal');
   const elWait = document.getElementById('waitForTranslation');
+  const elLearn = document.getElementById('learnMode');
   const elSize = document.getElementById('size');
   const elSizeVal = document.getElementById('sizeVal');
-  const engineOpts = Array.from(document.querySelectorAll('.engine-opt'));
-  const engineRadios = Array.from(document.querySelectorAll('input[name="engine"]'));
+  const selEngine = document.getElementById('engine');
   const elEngineIssue = document.getElementById('engine-issue');
   const chip = document.getElementById('engine-chip');
   const chipText = document.getElementById('engine-text');
-  const footerBar = document.getElementById('footer-bar');
-  const footerText = document.getElementById('footer-text');
+  const folds = { gemini: document.getElementById('fold-gemini'), groq: document.getElementById('fold-groq'), custom: document.getElementById('custom-section') };
   const geminiQualityWrap = document.getElementById('gemini-quality-wrap');
   const geminiQualityBtns = Array.from(document.querySelectorAll('.quality-btn'));
   const customSection = document.getElementById('custom-section');
@@ -58,10 +60,13 @@
   const elCustomModel = document.getElementById('customModel');
 
   const keyRefs = {
-    gemini: { field: 'geminiKey', input: document.getElementById('geminiKey'), testBtn: document.getElementById('geminiKey-test'), badge: document.getElementById('geminiKey-badge'), note: document.getElementById('engine-note-gemini') },
-    groq: { field: 'groqKey', input: document.getElementById('groqKey'), testBtn: document.getElementById('groqKey-test'), badge: document.getElementById('groqKey-badge'), note: document.getElementById('engine-note-groq') },
-    custom: { field: 'customKey', input: document.getElementById('customKey'), testBtn: document.getElementById('customKey-test'), badge: document.getElementById('customKey-badge'), note: document.getElementById('engine-note-custom') },
+    gemini: { field: 'geminiKey', input: document.getElementById('geminiKey'), testBtn: document.getElementById('geminiKey-test'), badge: document.getElementById('geminiKey-badge') },
+    groq: { field: 'groqKey', input: document.getElementById('groqKey'), testBtn: document.getElementById('groqKey-test'), badge: document.getElementById('groqKey-badge') },
+    custom: { field: 'customKey', input: document.getElementById('customKey'), testBtn: document.getElementById('customKey-test'), badge: document.getElementById('customKey-badge') },
   };
+
+  const inTab = window.innerWidth > 420;
+  document.body.classList.toggle('in-tab', inTab);
 
   let currentEnginePref = 'auto';
   let currentGeminiModel = 'fast';
@@ -83,22 +88,17 @@
   }
 
   function renderAll() {
-    for (const optEl of engineOpts) {
-      const code = optEl.getAttribute('data-engine');
-      const radio = optEl.querySelector('input[type="radio"]');
-      const selected = code === currentEnginePref;
-      optEl.classList.toggle('selected', selected);
-      if (radio) radio.checked = selected;
-      const st = engineOptionState(code, localState, localState.keyStatus);
-      optEl.classList.toggle('dim', st.dim);
-      if (keyRefs[code] && keyRefs[code].note) {
-        keyRefs[code].note.hidden = !st.noteKey;
-        keyRefs[code].note.textContent = st.noteKey ? t(st.noteKey) : '';
-      }
+    for (const opt of selEngine.options) {
+      const st = engineOptionState(opt.value, localState, localState.keyStatus);
+      opt.textContent = t(st.labelKey) + (st.noteKey ? ` (${t(st.noteKey)})` : '');
     }
+    selEngine.value = currentEnginePref;
 
     if (geminiQualityWrap) geminiQualityWrap.hidden = !shouldShowGeminiQuality(currentEnginePref);
-    for (const b of geminiQualityBtns) b.classList.toggle('selected', b.getAttribute('data-quality') === currentGeminiModel);
+    for (const b of geminiQualityBtns) {
+      const on = b.getAttribute('data-quality') === currentGeminiModel;
+      b.classList.toggle('selected', on); b.setAttribute('aria-pressed', String(on));
+    }
     if (customSection) customSection.hidden = !shouldShowCustomFields(currentEnginePref);
 
     checkCustomPermission((hasPerm, err) => {
@@ -139,21 +139,15 @@
       if (ref.testBtn) ref.testBtn.disabled = testing[prov] || !String(rawVal || '').trim();
     }
 
-    chip.className = 'chip';
-    if (localState.lastEngine) {
-      chip.classList.add('chip-' + localState.lastEngine.toLowerCase());
-      chipText.textContent = localState.lastEngine;
-    } else if (issue) {
-      chip.classList.add('chip-error'); chipText.textContent = t('chipError');
-    } else {
-      chip.classList.add('chip-ready'); chipText.textContent = t('chipReady');
-    }
+    const state = localState.lastEngine ? 'ok' : (issue ? 'error' : 'ready');
+    chip.className = 'header-sub chip-' + state;
+    chipText.textContent = localState.lastEngine || t(issue ? 'chipError' : 'chipReady');
+  }
 
-    if (issue && !localState.lastEngine) {
-      footerBar.classList.add('error'); footerText.textContent = issue.text;
-    } else {
-      footerBar.classList.remove('error'); footerText.textContent = t('infoDefault');
-    }
+  // Seçili motorun anahtarı yoksa giriş alanını kendiliğinden aç
+  function revealKeyField() {
+    const fold = folds[currentEnginePref];
+    if (fold && !savedKeys[currentEnginePref]) fold.open = true;
   }
 
   let activeTabId = null;
@@ -180,7 +174,7 @@
   }
 
   chrome.storage.sync.get(syncDefaults, (s) => {
-    elEnabled.checked = !!s.enabled; elOrig.checked = !!s.showOriginal; elWait.checked = !!s.waitForTranslation;
+    elEnabled.checked = !!s.enabled; elOrig.checked = !!s.showOriginal; elWait.checked = !!s.waitForTranslation; elLearn.checked = !!s.learnMode;
     const sz = s.size != null ? Number(s.size) : 100;
     lastSavedSize = sz; elSize.value = sz; elSizeVal.textContent = sz + '%';
     if (s.target && !tabTarget && !userPickedTarget) selTarget.value = s.target;
@@ -216,11 +210,14 @@
     if (elCustomEndpoint) elCustomEndpoint.value = localState.customEndpoint || '';
     if (elCustomModel) elCustomModel.value = localState.customModel || '';
     renderAll();
+    // Sekmede açıldıysa (panelden "Anahtar ekle") ve hiç anahtar yoksa önerilen alan açık gelsin
+    if (inTab && !savedKeys.gemini && !savedKeys.groq && !savedKeys.custom) folds.gemini.open = true;
   });
 
   elEnabled.addEventListener('change', () => chrome.storage.sync.set({ enabled: elEnabled.checked }));
   elOrig.addEventListener('change', () => chrome.storage.sync.set({ showOriginal: elOrig.checked }));
   elWait.addEventListener('change', () => chrome.storage.sync.set({ waitForTranslation: elWait.checked }));
+  elLearn.addEventListener('change', () => chrome.storage.sync.set({ learnMode: elLearn.checked }));
   elSize.addEventListener('input', () => {
     const val = Number(elSize.value);
     elSizeVal.textContent = val + '%';
@@ -251,13 +248,11 @@
     });
   });
 
-  engineRadios.forEach((radio) => {
-    radio.addEventListener('change', () => {
-      if (!radio.checked) return;
-      currentEnginePref = radio.value;
-      chrome.storage.sync.set({ engine: currentEnginePref });
-      renderAll();
-    });
+  selEngine.addEventListener('change', () => {
+    currentEnginePref = selEngine.value;
+    chrome.storage.sync.set({ engine: currentEnginePref });
+    renderAll();
+    revealKeyField();
   });
 
   geminiQualityBtns.forEach((btn) => {
@@ -391,6 +386,7 @@
       if (changes.enabled) elEnabled.checked = !!changes.enabled.newValue;
       if (changes.showOriginal) elOrig.checked = !!changes.showOriginal.newValue;
       if (changes.waitForTranslation) elWait.checked = !!changes.waitForTranslation.newValue;
+      if (changes.learnMode) elLearn.checked = !!changes.learnMode.newValue;
       if (changes.size) {
         const val = changes.size.newValue != null ? Number(changes.size.newValue) : 100;
         lastSavedSize = val;

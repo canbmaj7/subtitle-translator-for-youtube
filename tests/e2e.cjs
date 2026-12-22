@@ -100,7 +100,7 @@ async function routes(ctx, counters, geminiHandler) {
 }
 
 // Senaryo başına test sayısı. `node tests/e2e.cjs D` yalnızca D'yi koşar (paralel koşum için)
-const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6, G: 3 };
+const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6, G: 3, H: 3 };
 const picked = process.argv.slice(2).join('').toUpperCase();
 const want = (k) => !picked || picked.includes(k);
 
@@ -397,6 +397,47 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
       await wait(400);
       assert.ok(Math.abs((await box()).y - b0.y) < 2, 'sıfırlanınca eski yerine dönmeli');
       assert.deepEqual(errors, []);
+      passed++;
+      await ctx.close();
+    }
+
+    // ---- Senaryo H: panel ve ayar sayfası ----
+    if (want('H')) {
+      const { ctx, sw } = await launch(path.join(tmp, 'h'));
+      const c = { google: 0, gemini: 0, geminiBodies: [] };
+      await routes(ctx, c);
+      await sw.evaluate(() => chrome.storage.local.set({ hintSeen: true }));
+      await sw.evaluate(() => chrome.storage.sync.set({ target: 'tr', enabled: true, engine: 'auto' }));
+      const page = await ctx.newPage();
+      await page.goto('https://www.youtube.com/watch?v=vid12345678');
+      await until(() => overlayText(page).then((t) => t.includes('TR:React')), 15000, 'çeviri');
+      await page.locator('.ytr-btn').click({ button: 'right' });
+
+      // 1) Panel altyazıyı kapatmaz
+      await wait(300);
+      const line = await page.locator('#ytr-overlay .ytr-line').first().boundingBox();
+      const panel = await page.locator('.ytr-panel').boundingBox();
+      assert.ok(line.x + line.width <= panel.x, `altyazı panelin altında kalmamalı: ${line.x + line.width} > ${panel.x}`);
+      passed++;
+
+      // 2) Dil araması süzer, seçim uygulanır
+      await page.locator('[data-subpage="lang"]').click();
+      await page.locator('.ytr-lang-list').locator('xpath=..').locator('.ytr-search-input').fill('deutsch');
+      assert.equal(await page.locator('.ytr-lang-list .ytr-row:visible').count(), 1);
+      await page.locator('.ytr-lang-list .ytr-row:visible').click();
+      await until(async () => (await sw.evaluate(() => chrome.storage.sync.get('target'))).target === 'de', 3000, 'dil kaydı');
+      await page.keyboard.press('Escape');
+      passed++;
+
+      // 3) "Anahtar ekle" ayarları sekmede, Gemini alanı açık getirir; motor seçimi kaydedilir
+      await page.locator('[data-subpage="engine"]').click();
+      const [settings] = await Promise.all([ctx.waitForEvent('page'), page.locator('.ytr-key-missing').first().click()]);
+      await settings.waitForLoadState();
+      assert.ok(settings.url().endsWith('/popup.html'), settings.url());
+      await until(() => settings.locator('#geminiKey').isVisible(), 3000, 'Gemini alanı');
+      await settings.locator('#engine').selectOption('custom');
+      await until(() => settings.locator('#customEndpoint').isVisible(), 3000, 'özel motor alanları');
+      await until(async () => (await sw.evaluate(() => chrome.storage.sync.get('engine'))).engine === 'custom', 3000, 'motor kaydı');
       passed++;
       await ctx.close();
     }
