@@ -1153,6 +1153,19 @@ async function translate(lines, sl, tl, ctx) {
   throw new TranslateError(issues, computeChainRetryAfterMs(chain, primaryCode));
 }
 
+// Kelime anlamı. Otomatik modda yapay zekâ gecikirse Google'a da sorulur, ilk gelen cevap kullanılır.
+async function lookupWord(word, sentence, sl, tl) {
+  let done = false;
+  const main = translate([word], sl, tl, { lookup: { sentence } }).then((r) => r.res[0] || '').finally(() => { done = true; });
+  const backup = new Promise((ok) => setTimeout(ok, config.lookupWaitMs || 1500)).then(async () => {
+    const { enginePref, geminiKey, groqKey, customKey } = await loadEngineConfig();
+    const auto = !['gemini', 'groq', 'custom', 'google'].includes(enginePref);
+    if (done || !auto || !(geminiKey || groqKey || customKey)) throw new Error('yedek gerekmiyor');
+    return (await viaGtx([word], sl, tl))[0] || '';
+  });
+  return Promise.any([main, backup]);
+}
+
 function handleMessage(msg, _sender, sendResponse) {
   if (msg && msg.type === 'translate') {
     let ctx = msg.ctx ? { ...msg.ctx } : (msg.meta || msg.before || msg.after || msg.summary ? {
@@ -1190,8 +1203,8 @@ function handleMessage(msg, _sender, sendResponse) {
     const word = sanitizeMetaField(msg.word, 80);
     const sentence = sanitizeMetaField(msg.sentence, 400);
     if (!word) { sendResponse({ ok: false }); return false; }
-    translate([word], msg.sl, msg.tl, { lookup: { sentence } })
-      .then((r) => sendResponse({ ok: true, text: r.res[0] || '' }))
+    lookupWord(word, sentence, msg.sl, msg.tl)
+      .then((text) => sendResponse({ ok: true, text }))
       .catch(() => sendResponse({ ok: false }));
     return true;
   }

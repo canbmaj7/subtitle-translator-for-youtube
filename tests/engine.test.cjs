@@ -1724,6 +1724,19 @@ const reset = () => {
     } };
     assert.deepEqual(await ask({ type: 'lookup', word: 'than', sentence: 'better than implicit', sl: 'en', tl: 'tr' }), { ok: true, text: '-den daha' });
     assert.deepEqual(JSON.parse(sent.contents[0].parts[0].text), { word: 'than', sentence: 'better than implicit' });
+    // Yapay zekâ gecikirse: otomatik modda Google cevabı gelir, motor elle seçiliyse Google'a gidilmez
+    config.lookupWaitMs = 5;
+    let gHits = 0;
+    const slow = () => new Promise((ok) => setTimeout(() => ok(json(200, { candidates: [{ content: { parts: [{ text: '{"translations":["yavaş"]}' }] } }] })), 80));
+    const both = { 'generativelanguage.googleapis.com': slow, 'translate.googleapis.com': () => { gHits++; return json(200, [[['hızlı', 'x']]]); } };
+    reset(); store = { geminiKey: 'k' }; syncStore = { engine: 'auto' }; plan = both;
+    assert.deepEqual(await ask({ type: 'lookup', word: 'than', sentence: 's', sl: 'en', tl: 'tr' }), { ok: true, text: 'hızlı' });
+    assert.equal(gHits, 1);
+    reset(); store = { geminiKey: 'k' }; syncStore = { engine: 'gemini' }; plan = both; gHits = 0;
+    assert.deepEqual(await ask({ type: 'lookup', word: 'than', sentence: 's', sl: 'en', tl: 'tr' }), { ok: true, text: 'yavaş' });
+    assert.equal(gHits, 0);
+    delete config.lookupWaitMs;
+
     assert.ok(/bilingual dictionary/.test(JSON.stringify(sent)), 'sözlük istemi kullanılmalı');
     reset(); store = {};
   }

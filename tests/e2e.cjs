@@ -100,7 +100,7 @@ async function routes(ctx, counters, geminiHandler) {
 }
 
 // Senaryo başına test sayısı. `node tests/e2e.cjs D` yalnızca D'yi koşar (paralel koşum için)
-const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6, G: 3, H: 5 };
+const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6, G: 4, H: 5 };
 const picked = process.argv.slice(2).join('').toUpperCase();
 const want = (k) => !picked || picked.includes(k);
 
@@ -370,6 +370,20 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
       await word.click();
       assert.equal(await page.locator('.ytr-word-tip').count(), 0);
       assert.equal(await paused(), false);
+      passed++;
+
+      // Balon açıkken CC kapatılırsa balon da kapanır, CC açılınca altyazı döner
+      const ccSet = (v) => page.evaluate((x) => document.querySelector('.ytp-subtitles-button').setAttribute('aria-pressed', x), v);
+      await seek(0.2);
+      await ccSet('true'); await wait(300);
+      await word.click();
+      await until(() => page.locator('.ytr-word-tip').count(), 3000, 'balon');
+      await ccSet('false');
+      await until(async () => (await page.locator('.ytr-word-tip').count()) === 0, 3000, 'balon kapanmalı');
+      assert.equal(await overlayText(page), '');
+      await seek(0.2);
+      await ccSet('true');
+      await until(() => overlayText(page).then((t) => t.includes('TR:React')), 3000, 'CC açılınca altyazı');
       passed++;
 
       // 2) A/S/D cümleler arasında gezer

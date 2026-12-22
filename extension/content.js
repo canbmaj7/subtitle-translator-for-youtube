@@ -696,6 +696,7 @@
     if (!video || !el) return;
 
     if (isAdShowing()) {
+      learner.close(!isAdShowing()); // açık kelime balonu asılı kalmasın
       if (el.childNodes.length) el.replaceChildren();
       lastShown = null;
       lastCc = null; // reklam sırasındaki düğme değişimi kullanıcıdan değildir
@@ -703,6 +704,7 @@
     }
     trackCc();
     if (ccOff) {
+      learner.close(!isAdShowing()); // açık kelime balonu asılı kalmasın
       if (el.childNodes.length) el.replaceChildren();
       lastShown = null;
       return;
@@ -733,6 +735,7 @@
       const sig = 'waiting|' + (cue ? cue.s : 0) + '|' + app.size + '|' + app.bgAlpha + '|' + app.colorCss;
       if (sig === lastShown) return;
       lastShown = sig;
+      learner.close(false);
       el.replaceChildren();
       const line = document.createElement('div');
       line.className = 'ytr-line ytr-pending';

@@ -39,11 +39,15 @@
         overlay.classList.add('ytr-dragging');
         if (onStart) onStart();
       }
-      drag.pos = posFromDrag(drag.bottom, dy, drag.playerH, drag.overlayH);
-      overlay.style.setProperty('--ytr-pos', drag.pos + '%');
+      track(e);
     });
+    const track = (e) => {
+      drag.pos = posFromDrag(drag.bottom, e.clientY - drag.y, drag.playerH, drag.overlayH);
+      overlay.style.setProperty('--ytr-pos', drag.pos + '%');
+    };
     const end = (e) => {
       if (!drag) return;
+      if (drag.moved && e.type === 'pointerup') track(e); // son hareket olayı bırakma noktasından önce kalabilir
       const d = drag;
       drag = null;
       overlay.classList.remove('ytr-dragging');
