@@ -1,6 +1,6 @@
 # Store Listing (Chrome Web Store / Edge Add-ons / Firefox AMO)
 
-**Status (2026-11-11):** Firefox 0.6.0 approved and live; Edge 0.6.0 submitted (in review, 0.5.1 still live). v0.7.0 and v0.8.0 are prepared in the repository, not submitted yet.
+**Status (2026-12-23):** Firefox 0.8.0 live; Edge 0.8.0 in review (0.6.0 live).
 
 ## Name
 - en: Subtitle Translator for YouTube
