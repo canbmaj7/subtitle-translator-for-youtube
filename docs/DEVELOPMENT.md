@@ -23,7 +23,7 @@ Plain JavaScript, Manifest V3, no build step and no runtime dependencies.
 
 ## How AI translation works
 
-When captions have word timings, AI engines receive a passage of numbered words (`typescript#0 will#1 …`) and return subtitle parts: `{"parts": [{"to": 7, "tr": "…", "end": false}]}`. `to` is the last source word a part covers, so each part inherits exact timing; `end` closes a sentence. `parseParts` in `background.js` validates the reply. If it is malformed, the request falls back to line-by-line translation, which is also what Google Translate uses.
+When captions have word timings, AI engines receive a whole passage and return subtitle parts: `{"parts": [{"src": "…", "tr": "…", "end": false}]}`. `src` repeats the source words the part translates. `parseParts` in `background.js` finds those words in the passage, which gives each part its exact timing and tolerates small copying mistakes; `end` closes a sentence. If the reply does not match the passage, the request falls back to line-by-line translation, which is also what Google Translate uses.
 
 A one-time summary request also returns a list of key terms in the target language. Passages more than 30 seconds ahead wait up to 6 seconds for it, so terms stay consistent.
 

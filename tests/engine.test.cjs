@@ -1768,12 +1768,12 @@ const reset = () => {
     reset(); store = {};
   }
 
-  // 45) Parça yöntemi: kelimeler numaralı gider, yanıt ayrıştırılır, terimler isteme girer
+  // 45) Parça yöntemi: metin bütün gider, yanıt kelimelere oturtulur, terimler isteme girer
   {
     const { parseParts } = require(require('path').join(__dirname, '../extension/background.js'));
     const words = 'typescript will validate our code we are #1'.split(' ');
     const reply = (o) => json(200, { candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] });
-    const good = { parts: [{ to: 4, tr: 'TypeScript kodumuzu doğrular.#4', end: true }, { to: 7, tr: 'Biz #1 numarayız.', end: true }] };
+    const good = { parts: [{ src: 'typescript will validate our code', tr: 'TypeScript kodumuzu doğrular.', end: true }, { src: 'We are #1', tr: 'Biz #1 numarayız.', end: true }] };
     const bodies = [];
     reset(); store = { geminiKey: 'k' }; syncStore = { engine: 'gemini' };
     plan = { 'generativelanguage.googleapis.com': (_u, o) => { bodies.push(JSON.parse(o.body)); return reply(good); } };
@@ -1782,13 +1782,13 @@ const reset = () => {
     assert.deepEqual(r.parts.map((p) => [p.to, p.tr]), [[4, 'TypeScript kodumuzu doğrular.'], [7, 'Biz #1 numarayız.']]);
     assert.equal(bodies.length, 1);
     const user = JSON.parse(bodies[0].contents[0].parts[0].text);
-    assert.ok(user.text.startsWith('typescript#0 will#1') && user.before[0] === 'önce');
+    assert.ok(user.text === words.join(' ') && user.before[0] === 'önce');
     const sys = bodies[0].systemInstruction.parts[0].text;
     assert.ok(sys.includes('"type" = "tür"') && !sys.includes('"code" = "kod"'), 'kullanıcı sözlüğü önceliklidir');
 
     // Bozuk yanıtta satır yöntemine döner
     let k = 0;
-    plan = { 'generativelanguage.googleapis.com': () => (k++ ? reply({ translations: ['satır'] }) : reply({ parts: [{ to: 2, tr: 'x', end: true }] })) };
+    plan = { 'generativelanguage.googleapis.com': () => (k++ ? reply({ translations: ['satır'] }) : reply({ parts: [{ src: 'typescript will', tr: 'x', end: true }] })) };
     const r2 = await translate([words.join(' ')], 'en', 'tr', ctx);
     assert.deepEqual([r2.res, r2.parts, k], [['satır'], undefined, 2]);
 
@@ -1798,14 +1798,18 @@ const reset = () => {
     const r3 = await translate(['hello'], 'en', 'tr', { words: ['hel', 'lo'] });
     assert.deepEqual([r3.res, r3.parts], [['merhaba'], undefined]);
 
-    const P = (a) => parseParts(JSON.stringify({ parts: a }), 10);
-    assert.equal(P([{ to: 5, tr: 'a' }, { to: 5, tr: 'b' }]), null, 'artmayan numara');
-    assert.equal(P([{ to: 12, tr: 'a' }]), null, 'taşan numara');
-    assert.equal(P([{ to: 4, tr: 'a' }]), null, 'eksik son');
-    assert.equal(P([{ to: 7, tr: 'a' }])[0].to, 9, 'son birkaç kelime eksikse uzar');
-    assert.deepEqual(P([{ to: 3, tr: '' }, { to: 9, tr: 'b', end: true }]), [{ to: 9, tr: 'b', end: true }]);
-    assert.equal(parseParts('çöp', 10), null);
-    assert.equal(parseParts(JSON.stringify({ parts: [{ to: 99, tr: 'a' }] }), 100), null, 'aşırı uzun parça');
+    const W = 'this removes braces found in many other languages python is a multiparadigm language and it is fast'.split(' ');
+    const P = (...a) => { const x = parseParts(JSON.stringify({ parts: a.map((src) => ({ src, tr: 'x', end: true })) }), W); return x && x.map((p) => p.to); };
+    assert.deepEqual(P('This removes braces found in many other languages.', 'Python is a multi-paradigm language', 'and it is fast'), [7, 12, 16], 'noktalama ve tire eşleşmeyi bozmaz');
+    assert.deepEqual(P('this removes braces found in other languages', 'python is a multiparadigm language', 'and it is fast'), [7, 12, 16], 'atlanan kelime sonrakileri kaydırmaz');
+    assert.deepEqual(P('this removes brackets found in many many other languages', 'python is a multiparadigm language', 'and it is fast'), [7, 12, 16], 'yanlış kopyalanan kelime kaydırmaz');
+    assert.equal(P('this removes braces found in many other languages'), null, 'eksik son');
+    assert.equal(P('bambaşka bir metin buraya', 'yazılmış ve uymuyor', 'hiçbir şekilde bununla ilgisi olmayan cümle'), null, 'uymayan metin');
+    assert.equal(parseParts('çöp', W), null);
+    const ja = parseParts(JSON.stringify({ parts: [{ src: '今日は良い', tr: 'a', end: false }, { src: '天気です。', tr: 'b', end: true }] }), ['今日は', '良い', '天気', 'です']);
+    assert.deepEqual(ja.map((p) => p.to), [1, 3]);
+    const long = Array.from({ length: 100 }, (_, i) => 'w' + i);
+    assert.equal(parseParts(JSON.stringify({ parts: [{ src: long.join(' '), tr: 'a' }] }), long), null, 'aşırı uzun parça');
     reset(); store = {}; syncStore = {};
   }
 

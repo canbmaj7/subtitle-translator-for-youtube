@@ -3,7 +3,7 @@
 // Kayıtlar yalnızca bu cihazda kalır; anahtar veya video bilgisi içermez.
 (() => {
   const ns = (globalThis.YTR = globalThis.YTR || {});
-  const VERSION = 3; // istem/biçim değişince artır: eski kayıtlar kullanılmaz
+  const VERSION = 4; // istem/biçim değişince artır: eski kayıtlar kullanılmaz
   const PREFIX = 'tc' + VERSION + ':';
   const INDEX = 'tcIndex' + VERSION;
   const MAX_ENTRIES = 500;
@@ -105,9 +105,11 @@
 
     // Eski biçimdeki kayıtlar artık okunmaz, yer kaplamasın
     async function purgeOld() {
-      const old = 'tcIndex' + (VERSION - 1);
-      const idx = (await store.get(old))[old];
-      if (Array.isArray(idx)) await store.remove(idx.concat(old));
+      for (let v = 1; v < VERSION; v++) {
+        const old = 'tcIndex' + v;
+        const idx = (await store.get(old))[old];
+        if (Array.isArray(idx)) await store.remove(idx.concat(old));
+      }
     }
 
     return { get, put, clear, purgeOld };

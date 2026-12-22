@@ -89,10 +89,10 @@ async function routes(ctx, counters, geminiHandler) {
     if (user && typeof user.text === 'string') {
       counters.gemini++;
       counters.geminiBodies.push({ body, headers: route.request().headers(), url: route.request().url() });
-      const words = user.text.split(' ').map((w) => w.replace(/#\d+$/, ''));
+      const words = user.text.split(' ');
       const parts = [];
       let from = 0;
-      words.forEach((w, i) => { if (/[.!?]$/.test(w) || i === words.length - 1) { parts.push({ to: i, tr: 'AI:' + words.slice(from, i + 1).join(' '), end: true }); from = i + 1; } });
+      words.forEach((w, i) => { if (/[.!?]$/.test(w) || i === words.length - 1) { const src = words.slice(from, i + 1).join(' '); parts.push({ src, tr: 'AI:' + src, end: true }); from = i + 1; } });
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ parts }) }] } }] }) });
     }
     if (!Array.isArray(lines)) {
@@ -156,7 +156,7 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
 
       // 4) Önbellek kaydı yazıldı
       const keys = Object.keys(await sw.evaluate(() => chrome.storage.local.get(null)));
-      assert.ok(keys.some((k) => k.startsWith('tc3:')), 'önbellek kaydı olmalı');
+      assert.ok(keys.some((k) => k.startsWith('tc4:')), 'önbellek kaydı olmalı');
       passed++;
 
       // 5) Sayfa yenilenince yeniden çeviri istemi YOK, ipucu tekrar çıkmaz
@@ -184,13 +184,13 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
       await page.goto('https://www.youtube.com/watch?v=vid12345678');
       await until(() => overlayText(page).then((t) => t.includes('AI:React lets you build')), 15000, 'Gemini çevirisi');
 
-      // 6) İstem video bağlamını taşır, kelimeler numaralı gider
+      // 6) İstem video bağlamını taşır, metin bütün gider
       const g = c.geminiBodies[0];
       const sys = g.body.systemInstruction.parts[0].text;
       assert.ok(sys.includes('Test Video Title') && sys.includes('Test Channel'), 'başlık ve kanal istemde olmalı');
       assert.ok(sys.includes('Player description') && !sys.includes('Stale description'), 'açıklama oynatıcıdan gelmeli, bayat sayfa etiketinden değil');
       const user = JSON.parse(g.body.contents[0].parts[0].text);
-      assert.ok(typeof user.text === 'string' && user.text.startsWith('React#0 lets#1'), 'kelimeler numaralı gitmeli');
+      assert.ok(typeof user.text === 'string' && user.text.startsWith('React lets'), 'metin bütün gitmeli');
       assert.equal(c.google, 0, 'Gemini çalışırken Google çağrılmamalı');
       passed++;
 

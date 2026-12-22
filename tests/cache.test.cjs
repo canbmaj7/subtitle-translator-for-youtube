@@ -32,10 +32,10 @@ function fakeStore() {
   const total = 15;
   const L = ['Hello world', 'How are you'];
 
-  // 1) Yaz-oku gidiş dönüş ve VERSION 3
+  // 1) Yaz-oku gidiş dönüş ve VERSION 4
   {
-    assert.equal(VERSION, 3);
-    assert.ok(keyFor(L, 'en', 'tr').startsWith('tc3:'), 'anahtar tc3: ile başlamalı');
+    assert.equal(VERSION, 4);
+    assert.ok(keyFor(L, 'en', 'tr').startsWith('tc4:'), 'anahtar tc4: ile başlamalı');
     const store = fakeStore();
     // Eski v1 kaydı görmezden gelinir
     store.data['tc1:eski'] = { res: ['Eski 1', 'Eski 2'], engine: 'Gemini' };
@@ -101,7 +101,7 @@ function fakeStore() {
     assert.equal((await c.get(['a'], 'en', 'tr', false)).res[0], 'A2');
     assert.ok(await c.get(['c'], 'en', 'tr', false));
     assert.ok(await c.get(['d'], 'en', 'tr', false));
-    assert.equal(store.data['tcIndex3'].length, 3);
+    assert.equal(store.data['tcIndex4'].length, 3);
     passed++;
   }
 
@@ -110,8 +110,8 @@ function fakeStore() {
     const store = fakeStore();
     const c = createCache(store, 50);
     await Promise.all(Array.from({ length: 20 }, (_, i) => c.put(['s' + i], 'en', 'tr', ['t' + i], 'Gemini')));
-    assert.equal(store.data['tcIndex3'].length, 20);
-    assert.equal(new Set(store.data['tcIndex3']).size, 20);
+    assert.equal(store.data['tcIndex4'].length, 20);
+    assert.equal(new Set(store.data['tcIndex4']).size, 20);
     for (let i = 0; i < 20; i++) assert.equal((await c.get(['s' + i], 'en', 'tr', false)).res[0], 't' + i);
     passed++;
   }
