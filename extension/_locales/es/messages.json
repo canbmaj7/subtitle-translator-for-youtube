@@ -211,6 +211,10 @@
     "message": "Los subtítulos del video ya están en el idioma de destino, no hay nada que traducir.",
     "description": "Panel note"
   },
+  "noteCcOff": {
+    "message": "Los subtítulos están desactivados con el botón CC de YouTube. Activa CC para ver la traducción.",
+    "description": "Panel note"
+  },
   "noteNoCaptions": {
     "message": "Este video no tiene subtítulos, por lo que no hay nada que traducir.",
     "description": "Panel note"
@@ -290,6 +294,10 @@
   "transcriptNoMatch": {
     "message": "No se encontraron líneas coincidentes.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnRetranslate": {
+    "message": "Volver a traducir",
+    "description": "Translate the video again, ignoring the cache"
   },
   "btnTranslateAll": {
     "message": "Traducir todo",

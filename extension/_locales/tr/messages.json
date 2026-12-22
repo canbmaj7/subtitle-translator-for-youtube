@@ -211,6 +211,10 @@
     "message": "Videonun altyazısı zaten hedef dilde, çevrilecek bir şey yok.",
     "description": "Panel note"
   },
+  "noteCcOff": {
+    "message": "Altyazı, YouTube'un CC düğmesiyle kapatılmış. Çeviriyi görmek için CC'yi açın.",
+    "description": "Panel note"
+  },
   "noteNoCaptions": {
     "message": "Bu videoda altyazı yok, çevrilecek bir şey bulunamadı.",
     "description": "Panel note"
@@ -290,6 +294,10 @@
   "transcriptNoMatch": {
     "message": "Eşleşen satır bulunamadı.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnRetranslate": {
+    "message": "Yeniden çevir",
+    "description": "Translate the video again, ignoring the cache"
   },
   "btnTranslateAll": {
     "message": "Tümünü çevir",

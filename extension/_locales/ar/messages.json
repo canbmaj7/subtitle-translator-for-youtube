@@ -211,6 +211,10 @@
     "message": "ترجمة الفيديو باللغة المستهدفة بالفعل، لا يوجد شيء لترجمته.",
     "description": "Panel note"
   },
+  "noteCcOff": {
+    "message": "تم إيقاف الترجمة النصية بزر CC في YouTube. فعّل CC لرؤية الترجمة.",
+    "description": "Panel note"
+  },
   "noteNoCaptions": {
     "message": "لا يحتوي هذا الفيديو على ترجمة، لذا لا يوجد شيء لترجمته.",
     "description": "Panel note"
@@ -290,6 +294,10 @@
   "transcriptNoMatch": {
     "message": "لم يتم العثور على أسطر مطابقة.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnRetranslate": {
+    "message": "إعادة الترجمة",
+    "description": "Translate the video again, ignoring the cache"
   },
   "btnTranslateAll": {
     "message": "ترجمة الكل",

@@ -218,7 +218,7 @@ const keysToCheck = [
   'engineAuto', 'engineGoogle', 'engineGemini', 'engineGroq',
   'toastTranslationOn', 'toastTranslationOff', 'btnBack',
   'navLanguage', 'navEngine', 'navTranscript', 'navAppearance',
-  'noteNoCaptions', 'btnTranslateAll',
+  'noteNoCaptions', 'btnTranslateAll', 'noteCcOff', 'btnRetranslate',
   'rowRepoPrivacy', 'rowFontSize', 'rowBgOpacity',
   'rowTextColor', 'colorWhite', 'colorYellow', 'colorGreen', 'colorCyan',
   'rowOrigPosition', 'origPosAbove', 'origPosBelow',
@@ -743,7 +743,13 @@ globalThis.document.createElement = (tag) => {
 const origSetTimeout = globalThis.setTimeout;
 globalThis.setTimeout = (fn) => { fn(); return 0; };
 const actionBtns = transBuilt.page.querySelectorAll('.ytr-action-btn');
-const srtBtnEl = actionBtns[2];
+const byLabel = (k) => Array.from(actionBtns).find((b) => b.textContent === k);
+const srtBtnEl = byLabel('btnDownloadSrt');
+// "Yeniden çevir" ns.retranslate'i çağırır
+let retranslated = 0;
+globalThis.YTR.retranslate = () => { retranslated++; };
+byLabel('btnRetranslate').click();
+assert.equal(retranslated, 1);
 settingsState.showOriginal = true;
 srtBtnEl.click();
 assert.equal(downloads[0].filename, 'Demo_Video.de.srt', 'getTranscript().target dosya adında kullanılmalı');

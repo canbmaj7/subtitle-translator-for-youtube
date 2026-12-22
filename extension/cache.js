@@ -110,7 +110,7 @@
     return ['gemini', 'groq', 'custom'].some((p) => ks[p] && ks[p].state !== 'invalid');
   }
 
-  // send(lines, ctx) fonksiyonunu önbellekle sarar; getLangs() -> { sl, tl, variant? }
+  // send(lines, ctx) fonksiyonunu önbellekle sarar; getLangs() -> { sl, tl, variant?, fresh? }; fresh: kaydı okuma, yenisini üzerine yaz
   function withCache(send, getLangs) {
     let cache = null;
     const area = () => (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) || null;
@@ -139,7 +139,7 @@
           ]);
           const enginePref = String(sy.engine || 'auto').toLowerCase();
           wantAI = wantsAI(enginePref, lo.keyStatus);
-          const hit = await c.get(lines, sl, tl, wantAI, variant, enginePref);
+          const hit = langs.fresh ? null : await c.get(lines, sl, tl, wantAI, variant, enginePref);
           if (hit) return { ok: true, res: hit.res, engine: hit.engine, cached: true };
         } catch (_) { /* önbellek bozuksa normal çeviriye düş */ }
       }

@@ -1,5 +1,5 @@
 // Uçtan uca test: gerçek eklenti, sahte YouTube sayfasında (ağ istekleri yerelde taklit edilir).
-// Çalıştırma: node tests/e2e.cjs   (Playwright ve Chromium gerekir; yoksa atlanır)
+// Çalıştırma: node tests/e2e.cjs [senaryolar, ör. D ya da ABC]   (Playwright ve Chromium gerekir; yoksa atlanır)
 // Ortam: PLAYWRIGHT_CORE=<playwright-core yolu>  CHROME_PATH=<chromium çalıştırılabilir>
 const fs = require('fs');
 const os = require('os');
@@ -99,15 +99,20 @@ async function routes(ctx, counters, geminiHandler) {
   });
 }
 
+// Senaryo başına test sayısı. `node tests/e2e.cjs D` yalnızca D'yi koşar (paralel koşum için)
+const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6 };
+const picked = process.argv.slice(2).join('').toUpperCase();
+const want = (k) => !picked || picked.includes(k);
+
 const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-overlay') || {}).innerText || '');
 
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ytr-e2e-'));
   let passed = 0;
-  const total = 14;
+  const total = Object.keys(COUNTS).filter(want).reduce((a, k) => a + COUNTS[k], 0);
   try {
     // ---- Senaryo A: anahtarsız (Google), tıklama davranışı, ipucu, önbellek ----
-    {
+    if (want('A')) {
       const { ctx, sw } = await launch(path.join(tmp, 'a'));
       const c = { google: 0, gemini: 0, geminiBodies: [] };
       await routes(ctx, c);
@@ -159,7 +164,7 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
     }
 
     // ---- Senaryo B: Gemini anahtarı (sahte), bağlamlı istem, anahtar URL'de değil ----
-    {
+    if (want('B')) {
       const { ctx, sw } = await launch(path.join(tmp, 'b'));
       const c = { google: 0, gemini: 0, geminiBodies: [] };
       await routes(ctx, c);
@@ -190,7 +195,7 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
     }
 
     // ---- Senaryo C: hızlı aç-kapa, yavaş çeviri sırasında katman tutarlı kalır ----
-    {
+    if (want('C')) {
       const { ctx, sw } = await launch(path.join(tmp, 'c'));
       const c = { google: 0, gemini: 0, geminiBodies: [], googleMode: 'slow' };
       await routes(ctx, c);
@@ -208,7 +213,7 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
     }
 
     // ---- Senaryo D: ardışık hata sonrası "Retry" çeviriyi kurtarır ----
-    {
+    if (want('D')) {
       const { ctx, sw } = await launch(path.join(tmp, 'd'));
       const c = { google: 0, gemini: 0, geminiBodies: [], googleMode: 'fail' };
       await routes(ctx, c);
@@ -224,7 +229,7 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
     }
 
     // ---- Senaryo E: eklenti yenilenince yetim sayfa "sayfayı yenile" uyarısı verir ----
-    {
+    if (want('E')) {
       const { ctx, sw } = await launch(path.join(tmp, 'e'));
       const c = { google: 0, gemini: 0, geminiBodies: [], googleMode: 'ok' };
       await routes(ctx, c);
@@ -247,7 +252,7 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
     }
 
     // ---- Senaryo F: kanal dili, reklam, tümünü çevir, altyazısız video ----
-    {
+    if (want('F')) {
       const { ctx, sw } = await launch(path.join(tmp, 'f'));
       const c = { google: 0, gemini: 0, geminiBodies: [] };
       await routes(ctx, c);
@@ -292,10 +297,32 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
         await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'transcript.png') });
         await page.keyboard.press('Escape');
         await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'panel.png') });
+        await page.evaluate(() => document.querySelector('[data-subpage="transcript"]').click());
       }
       passed++;
 
-      // 14) Altyazısız videoda panel notu
+      // 14) "Yeniden çevir" önbelleği atlar
+      const beforeRe = c.google;
+      await page.locator('.ytr-action-btn', { hasText: 'Retranslate' }).click();
+      await until(() => c.google > beforeRe, 5000, 'yeniden çeviri isteği');
+      await until(() => shown('TR:Long sentence'), 5000, 'yeniden çeviri sonrası katman');
+      passed++;
+
+      // 15) CC kapatılınca katman gizlenir, açılınca ya da çeviri yeniden açılınca döner
+      const cc = (v) => page.evaluate((x) => document.querySelector('.ytp-subtitles-button').setAttribute('aria-pressed', x), v);
+      await cc('false'); await wait(300);
+      assert.ok(await shown('TR:Long sentence'), 'hiç açık görülmemiş CC katmanı gizlememeli');
+      await cc('true'); await wait(300); await cc('false');
+      await until(() => overlayText(page).then((t) => t === ''), 3000, 'CC kapalıyken katman boş');
+      await cc('true');
+      await until(() => shown('TR:Long sentence'), 3000, 'CC açılınca katman');
+      await cc('false');
+      await until(() => overlayText(page).then((t) => t === ''), 3000, 'CC yeniden kapalı');
+      await page.evaluate(() => { const b = document.querySelector('.ytr-btn'); b.click(); b.click(); });
+      await until(() => shown('TR:Long sentence'), 3000, 'çeviri açılınca katman');
+      passed++;
+
+      // 16) Altyazısız videoda panel notu
       await page.goto('https://www.youtube.com/watch?v=vidnone1234');
       await until(() => page.evaluate(() => { const n = document.querySelector('.ytr-note'); return n && !n.hidden && /no captions/.test(n.textContent); }), 12000, 'altyazı yok notu');
       passed++;

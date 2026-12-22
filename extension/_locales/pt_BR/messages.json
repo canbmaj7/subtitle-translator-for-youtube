@@ -211,6 +211,10 @@
     "message": "As legendas do vídeo já estão no idioma de destino, não há nada para traduzir.",
     "description": "Panel note"
   },
+  "noteCcOff": {
+    "message": "As legendas estão desativadas no botão CC do YouTube. Ative o CC para ver a tradução.",
+    "description": "Panel note"
+  },
   "noteNoCaptions": {
     "message": "Este vídeo não tem legendas, portanto não há nada para traduzir.",
     "description": "Panel note"
@@ -290,6 +294,10 @@
   "transcriptNoMatch": {
     "message": "Nenhuma linha correspondente encontrada.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnRetranslate": {
+    "message": "Traduzir de novo",
+    "description": "Translate the video again, ignoring the cache"
   },
   "btnTranslateAll": {
     "message": "Traduzir tudo",

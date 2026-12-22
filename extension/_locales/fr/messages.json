@@ -211,6 +211,10 @@
     "message": "Les sous-titres de la vidéo sont déjà dans la langue cible, il n'y a rien à traduire.",
     "description": "Panel note"
   },
+  "noteCcOff": {
+    "message": "Les sous-titres sont désactivés avec le bouton CC de YouTube. Activez CC pour voir la traduction.",
+    "description": "Panel note"
+  },
   "noteNoCaptions": {
     "message": "Cette vidéo n'a pas de sous-titres, il n'y a donc rien à traduire.",
     "description": "Panel note"
@@ -290,6 +294,10 @@
   "transcriptNoMatch": {
     "message": "Aucune ligne correspondante trouvée.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnRetranslate": {
+    "message": "Retraduire",
+    "description": "Translate the video again, ignoring the cache"
   },
   "btnTranslateAll": {
     "message": "Tout traduire",

@@ -21,6 +21,8 @@
 ## What Changed in 0.7.0 (Release Notes)
 - Fixed Groq translation: the previous Groq model was retired; the extension now uses current models with an automatic fallback.
 - New "Translate all" button in the Transcript page: translates the whole video, so downloaded `.srt` / `.txt` files are complete. With "Show original text" on, exports contain both languages.
+- New "Retranslate" button: translates the video again when you are not happy with a cached translation.
+- Turning captions off with YouTube's CC button now hides the translation too.
 - Short caption lines that stay on screen for a long time are no longer cut in the middle of a sentence.
 - Language per channel fixed: the player button, panel and popup show the language actually in use, and picking a language always takes effect.
 - Changing the engine, Gemini quality or glossary re-translates the current video right away.

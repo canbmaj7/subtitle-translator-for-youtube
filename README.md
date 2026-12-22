@@ -21,6 +21,7 @@ Translates YouTube captions into your preferred language and overlays them seaml
     - One-click copy all text to clipboard.
     - Download full transcript as `.srt` or `.txt` (with timestamps).
     - **Translate all:** Long videos are translated around the playback position to save quota; one click translates the rest, so exports are complete.
+    - **Retranslate:** Translates the video again, ignoring the cached result.
     - Exports include the original text too when "Show original text" is on.
   - **Appearance:** Real-time subtitle styling customization:
     - Adjustable font size (60% to 200%).
@@ -45,6 +46,7 @@ Translates YouTube captions into your preferred language and overlays them seaml
 ### Performance & Subtitle Engine
 - **Sentence merging:** Caption fragments are reconstructed into complete, grammatically sound sentences based on punctuation and pauses before translation, avoiding choppy word-by-word outputs. Song lyrics (`♪` lines) and unpunctuated speech are split at sensible boundaries.
 - **Resilient translation pipeline:** Batched requests with a shared Google rate limiter (queue, binary splitting on line-count mismatch, cooldown on HTTP 429/5xx), timeout protection, automatic 3-step retries that respect rate-limit cooldowns, automatic splitting when an AI response does not match the line count, and localized translation around the playback head (−1 min / +10 min) to conserve API quotas on long videos.
+- **Follows the CC button:** Turning captions off with YouTube's CC button (or `C`) hides the translation and pauses requests.
 - **Smart idle / sleep mode:** Automatically sleeps when YouTube's native auto-translation is active or when the video's captions are already in the target language.
 - **Comprehensive language support:** Over 30 target languages, with full Right-to-Left (Arabic, Hebrew, Persian) and CJK (Chinese, Japanese, Korean) layout, typography, and punctuation handling. Default target language matches your browser's UI language. The extension's own interface is available in English, Turkish, German, Spanish, French, Brazilian Portuguese, Russian and Arabic.
 - **Privacy by design:** No server, no user accounts, no analytics, no tracking. API keys remain strictly local in `chrome.storage.local` ([PRIVACY.md](PRIVACY.md)).

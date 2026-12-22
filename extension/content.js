@@ -39,6 +39,7 @@
   let lastShown = null;
   let lastContentPlayheadMs = 0;
   let ensureTries = 0;
+  let ccOff = false, lastCc = null; // kullanıcı YouTube'un CC düğmesiyle altyazıyı kapattı mı
   let needsProcess = false; // çeviri kapalıyken dil/motor/sözlük değişti: açılınca yeniden işle
   let syncLoaded = false, localLoaded = false, settingsLoaded = false;
   let pendingTimedText = null;
@@ -61,6 +62,22 @@
   function isAdShowing() {
     const p = document.getElementById('movie_player');
     return Boolean(p && p.classList && p.classList.contains('ad-showing'));
+  }
+
+  // Yalnızca açık -> kapalı geçişi sayılır: YouTube düğme durumunu bildirmezse katman hiç gizlenmez
+  function setCcOff(off) {
+    if (ccOff === off) return;
+    ccOff = off;
+    if (off && waitCtrl) waitCtrl.reset(true);
+    if (YTR.setNote) YTR.setNote(off ? 'noteCcOff' : null);
+  }
+  function resetCc() { setCcOff(false); lastCc = null; }
+  function trackCc() {
+    const b = document.querySelector('#movie_player .ytp-subtitles-button');
+    const cur = b ? b.getAttribute('aria-pressed') : null;
+    if (cur === 'true') setCcOff(false);
+    else if (cur === 'false' && lastCc === 'true') setCcOff(true);
+    lastCc = cur;
   }
 
   function getPlayheadMs() {
@@ -135,6 +152,9 @@
       if (YTR.refreshUI) YTR.refreshUI();
     }
   };
+
+  // Önbellekteki çeviriyi kullanmadan videoyu baştan çevirir
+  YTR.retranslate = () => { if (settings.enabled && state.events && state.sl) process(true); };
 
   YTR.translateAll = () => scheduler && scheduler.translateAll();
 
@@ -226,6 +246,7 @@
     }
 
     if (!anyChanged) return;
+    if (changed.enabled && settings.enabled) resetCc(); // çeviriyi açmak CC kapalıyken de altyazıyı gösterir
 
     if (!settings.enabled) {
       if (changed.target) currentTarget = resolveTarget();
@@ -409,6 +430,7 @@
   }
 
   function resetFor(videoId, key) {
+    resetCc();
     if (YTR.setNote) YTR.setNote(null);
     if (scheduler) { scheduler.stop(); scheduler = null; }
     if (waitCtrl) waitCtrl.reset();
@@ -502,7 +524,7 @@
   }
 
   // Ham olaylardan cümle ve çeviri akışını başlatır
-  function process() {
+  function process(fresh = false) {
     const curGen = ++state.gen;
     needsProcess = false;
     if (scheduler) { scheduler.stop(); scheduler = null; }
@@ -537,7 +559,7 @@
         sentences, sl: state.sl, target, gen: curGen,
         getGen: () => state.gen,
         getPlayheadMs,
-        isPaused: () => !settings.enabled,
+        isPaused: () => !settings.enabled || ccOff,
         send: (YTR.withCache || ((f) => f))(async (lines, ctx) => {
           const meta = getVideoMeta();
           const before = (ctx && Array.isArray(ctx.before)) ? ctx.before : [];
@@ -563,7 +585,7 @@
             }
             return { ok: false, error: msg };
           }
-        }, () => ({ sl: state.sl, tl: target, variant: currentCacheVariant() })),
+        }, () => ({ sl: state.sl, tl: target, variant: currentCacheVariant(), fresh })),
         onChunkDone: (_chunk, res) => {
           if (res && res.engine && res.engine !== state.engine) { state.engine = res.engine; log('çeviri motoru:', res.engine); }
           rebuild();
@@ -644,6 +666,13 @@
     if (!video || !el) return;
 
     if (isAdShowing()) {
+      if (el.childNodes.length) el.replaceChildren();
+      lastShown = null;
+      lastCc = null; // reklam sırasındaki düğme değişimi kullanıcıdan değildir
+      return;
+    }
+    trackCc();
+    if (ccOff) {
       if (el.childNodes.length) el.replaceChildren();
       lastShown = null;
       return;

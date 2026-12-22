@@ -211,6 +211,10 @@
     "message": "Die Untertitel des Videos sind bereits in der Zielsprache. Es gibt nichts zu übersetzen.",
     "description": "Panel note"
   },
+  "noteCcOff": {
+    "message": "Die Untertitel sind über die CC-Taste von YouTube ausgeschaltet. Schalte CC ein, um die Übersetzung zu sehen.",
+    "description": "Panel note"
+  },
   "noteNoCaptions": {
     "message": "Dieses Video hat keine Untertitel, daher gibt es nichts zu übersetzen.",
     "description": "Panel note"
@@ -290,6 +294,10 @@
   "transcriptNoMatch": {
     "message": "Keine übereinstimmenden Zeilen gefunden.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnRetranslate": {
+    "message": "Neu übersetzen",
+    "description": "Translate the video again, ignoring the cache"
   },
   "btnTranslateAll": {
     "message": "Alles übersetzen",

@@ -211,6 +211,10 @@
     "message": "Субтитры видео уже на выбранном языке, переводить нечего.",
     "description": "Panel note"
   },
+  "noteCcOff": {
+    "message": "Субтитры выключены кнопкой CC на YouTube. Включите CC, чтобы видеть перевод.",
+    "description": "Panel note"
+  },
   "noteNoCaptions": {
     "message": "У этого видео нет субтитров, переводить нечего.",
     "description": "Panel note"
@@ -290,6 +294,10 @@
   "transcriptNoMatch": {
     "message": "Совпадений не найдено.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnRetranslate": {
+    "message": "Перевести заново",
+    "description": "Translate the video again, ignoring the cache"
   },
   "btnTranslateAll": {
     "message": "Перевести всё",

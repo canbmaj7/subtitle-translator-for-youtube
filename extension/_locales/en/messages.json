@@ -211,6 +211,10 @@
     "message": "The video's captions are already in the target language, so there is nothing to translate.",
     "description": "Panel note"
   },
+  "noteCcOff": {
+    "message": "Captions are turned off with YouTube's CC button. Turn CC on to see the translation.",
+    "description": "Panel note"
+  },
   "noteNoCaptions": {
     "message": "This video has no captions, so there is nothing to translate.",
     "description": "Panel note"
@@ -290,6 +294,10 @@
   "transcriptNoMatch": {
     "message": "No matching lines found.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnRetranslate": {
+    "message": "Retranslate",
+    "description": "Translate the video again, ignoring the cache"
   },
   "btnTranslateAll": {
     "message": "Translate all",

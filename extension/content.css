@@ -305,7 +305,7 @@ html.ytr-active .ytp-caption-window-container { opacity: 0 !important; pointer-e
 .ytr-trans-orig[hidden] { display: none; }
 .ytr-trans-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 4px; }
 .ytr-action-btn {
-  flex: 1; padding: 5px 6px; border-radius: 3px; border: 1px solid var(--ytr-border);
+  flex: 1 1 calc(50% - 3px); box-sizing: border-box; padding: 5px 6px; border-radius: 3px; border: 1px solid var(--ytr-border);
   background: var(--ytr-surface); color: var(--ytr-text);
   font: 600 11px/1.2 var(--ytr-mono); letter-spacing: .03em;
   cursor: pointer; text-align: center; white-space: nowrap; transition: border-color .12s ease, color .12s ease;

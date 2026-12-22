@@ -95,6 +95,8 @@
     translateAllBtn.classList.add('ytr-translate-all-btn');
     translateAllBtn.hidden = true;
 
+    const retransBtn = makeActionBtn('btnRetranslate', () => { if (ns.retranslate) ns.retranslate(); });
+
     const copyBtn = makeActionBtn('btnCopy', () => {
       if (!currentSentences.length || !ns.toTxt || !navigator.clipboard || !navigator.clipboard.writeText) return;
       navigator.clipboard.writeText(ns.toTxt(currentSentences, { mode: exportMode() })).then(() => {
@@ -109,11 +111,12 @@
     const txtBtn = makeActionBtn('btnDownloadTxt', () => {
       if (currentSentences.length && ns.toTxt) downloadBlob(ns.toTxt(currentSentences, { timestamps: true, mode: exportMode() }), buildDownloadName('txt'));
     });
-    actionsEl.append(translateAllBtn, copyBtn, srtBtn, txtBtn);
+    actionsEl.append(translateAllBtn, retransBtn, copyBtn, srtBtn, txtBtn);
     page.append(backRow, searchWrap, listEl, actionsEl);
 
     function updateButtons(sentences, progress) {
       const hasAny = sentences.length > 0;
+      retransBtn.disabled = !hasAny || Boolean(progress && progress.active);
       copyBtn.disabled = !hasAny;
       srtBtn.disabled = !hasAny;
       txtBtn.disabled = !hasAny;
