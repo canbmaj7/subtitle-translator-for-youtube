@@ -1,12 +1,12 @@
 # Firefox Add-ons (AMO) — Submission Guide
 
-**Status (2026-11-11):** v0.6.0 approved and live on [Firefox Add-ons (AMO)](https://addons.mozilla.org/addon/subtitle-translator-youtube/).
+**Status (2026-11-11):** v0.6.0 approved and live on [Firefox Add-ons (AMO)](https://addons.mozilla.org/addon/subtitle-translator-youtube/). v0.7.0 is prepared in the repository, not submitted yet.
 
 - Account: https://addons.mozilla.org/developers/ (free, requires a Firefox account)
 - Package: `node scripts/build-firefox.cjs` → `dist/subtitle-translator-<version>-firefox.zip` (Firefox 140+)
 
 ## Submission / Update Steps
-1. Developer Hub → Select the add-on (or "Submit a New Add-on" → **On this site** for new submission) → "Upload New Version" → upload `dist/subtitle-translator-0.6.0-firefox.zip`. Automated validation must pass without errors.
+1. Developer Hub → Select the add-on (or "Submit a New Add-on" → **On this site** for new submission) → "Upload New Version" → upload `dist/subtitle-translator-0.7.0-firefox.zip`. Automated validation must pass without errors.
 2. "Do you need to submit source code?" → **No** (the code is plain, unbundled, unminified JavaScript; package matches the open-source repository directly).
 3. Name, summary (≤250 characters), detailed description: Copy from `docs/store/listing.md`.
 4. Category: Language Support (alternative: Photos, Music & Videos). Tags: `youtube, subtitles, translate`.
@@ -17,6 +17,18 @@
 
 ## Notes
 - Extension ID: `subtitle-translator@canbmaj7.github.io` (defined in the Firefox manifest; cannot be changed).
+
+## What Changed in 0.7.0 (Release Notes)
+- Fixed Groq translation: the previous Groq model was retired; the extension now uses current models with an automatic fallback.
+- New "Translate all" button in the Transcript page: translates the whole video, so downloaded `.srt` / `.txt` files are complete. With "Show original text" on, exports contain both languages.
+- Short caption lines that stay on screen for a long time are no longer cut in the middle of a sentence.
+- Language per channel fixed: the player button, panel and popup show the language actually in use, and picking a language always takes effect.
+- Changing the engine, Gemini quality or glossary re-translates the current video right away.
+- Translation starts faster with AI engines (the video summary no longer delays the first lines).
+- More reliable: retries wait for rate limits to clear, and a mismatched AI response is split and retried instead of failing.
+- Subtitles are hidden during ads, no requests are sent while translation is off, and "Wait for translation" no longer leaves the video paused.
+- Videos without captions now show a note in the panel.
+- Simpler panel: the Advanced page is replaced by a one-line footer.
 
 ## What changed in 0.6.0 (Release Notes)
 - Context-aware AI translation: with a Gemini, Groq or custom key, a one-time video summary (topic, domain, key terms), the title, channel and nearby sentences help the AI pick the right terminology.

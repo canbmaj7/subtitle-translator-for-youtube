@@ -101,5 +101,40 @@ const { createScheduler } = globalThis.YTR;
   assert.equal(emptyProg.done, 0);
   emptySched.stop();
 
-  console.log('scheduler: 3/3 test geçti');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const far = [];
+  for (let i = 0; i < 60; i++) far.push({ s: i * 60000, e: (i + 1) * 60000, text: `F${i}` });
+  const base = { sl: 'en', target: 'tr', gen: 1, getPlayheadMs: () => 0 };
+  const okRes = (lines) => ({ ok: true, res: lines.map((l) => 'TR: ' + l) });
+
+  // 4) translateAll: pencere dışındaki parçalar yalnızca istenince çevrilir
+  let n = 0;
+  const s4 = createScheduler({ ...base, sentences: far, send: async (l) => { n++; return okRes(l); } });
+  await wait(30);
+  assert.equal(n, 1, 'yalnızca pencere içindeki parça çevrilmeli');
+  assert.equal(s4.getProgress().active, false);
+  s4.translateAll();
+  await wait(30);
+  assert.equal(n, 3, 'translateAll tüm parçaları çevirmeli');
+  assert.deepEqual(s4.getProgress(), { total: 3, done: 3, failed: 0, active: false, all: true });
+  s4.stop();
+
+  // 5) retryAfterMs: uzun beklemede (>2 dk) parça hemen başarısız olur, kısa beklemede denenmez ama düşmez
+  for (const [retryAfterMs, failed] of [[600000, 1], [20000, 0]]) {
+    let tries = 0;
+    const s5 = createScheduler({ ...base, sentences: [{ s: 0, e: 1000, text: 'x' }], send: async () => { tries++; return { ok: false, retryAfterMs }; } });
+    await wait(30);
+    assert.equal(tries, 1);
+    assert.equal(s5.getProgress().failed, failed, `retryAfterMs=${retryAfterMs}`);
+    s5.stop();
+  }
+
+  // 6) Duraklatılmışken (çeviri kapalı) istek gönderilmez
+  let sent = 0;
+  const s6 = createScheduler({ ...base, sentences: far, isPaused: () => true, send: async (l) => { sent++; return okRes(l); } });
+  await wait(30);
+  assert.equal(sent, 0);
+  s6.stop();
+
+  console.log('scheduler: 6/6 test geçti');
 })().catch((e) => { console.error('BAŞARISIZ:', e.message); process.exit(1); });

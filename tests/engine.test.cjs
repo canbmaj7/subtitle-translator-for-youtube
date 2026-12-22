@@ -4,6 +4,7 @@ let syncStore = {};
 let storageWrites = [];
 let permissionsAllowed = [];
 let commandListeners = [];
+let storageListeners = [];
 globalThis.chrome = {
   storage: {
     local: {
@@ -13,6 +14,9 @@ globalThis.chrome = {
     sync: {
       get: async (d) => ({ ...d, ...syncStore }),
       set: async (o) => Object.assign(syncStore, o),
+    },
+    onChanged: {
+      addListener: (fn) => storageListeners.push(fn),
     },
   },
   permissions: {
@@ -36,10 +40,11 @@ globalThis.fetch = async (url, opts) => {
   return p(url, opts);
 };
 const {
-  translate, cooldown, cooldownCode, config, TranslateError, validateKey, handleMessage,
+  translate, cooldown, cooldownCode, modelCooldown, clearCooldowns, config, TranslateError, validateKey, handleMessage,
   systemPrompt, sanitizeMetaField, formatVideoContext, buildUserContent, hasContextData,
   gtx, viaGtx, gtxQueue, GtxQueue,
-  GEMINI_MODELS, GEMINI_MODELS_FAST, GEMINI_MODELS_BALANCED, GEMINI_MODELS_QUALITY, GEMINI_TIERS, getGeminiModels,
+  GEMINI_MODELS_FAST, GEMINI_MODELS_BALANCED, GEMINI_MODELS_QUALITY, GEMINI_TIERS, getGeminiModels, GROQ_MODELS,
+  callGemini, callOpenAI, loadEngineConfig,
   viaGemini, viaGroq, viaCustom, sanitizeCustomEndpoint, checkHostPermission,
   toggleTranslation, handleCommand,
 } = require(require('path').join(__dirname, '../extension/background.js'));
@@ -52,6 +57,7 @@ const reset = () => {
   permissionsAllowed = [];
   for (const k in cooldown) delete cooldown[k];
   for (const k in cooldownCode) delete cooldownCode[k];
+  for (const k in modelCooldown) delete modelCooldown[k];
   config.gtxMinIntervalMs = 0;
   config.sleep = () => Promise.resolve();
   delete config.now;
@@ -72,9 +78,9 @@ const reset = () => {
   r = await translate(['one', 'two'], 'en', 'tr'); assert.equal(r.engine, 'Groq'); assert.ok(cooldown.Gemini > Date.now());
   // 4) Gemini bekleme süresinde: ikinci çağrıda Gemini'ye hiç gitmez
   calls = []; r = await translate(['one', 'two'], 'en', 'tr'); assert.ok(!calls.includes('generativelanguage.googleapis.com'));
-  // 5) Satır sayısı tutmuyor -> bir kez tekrar dener, sonra yedeğe geçer
-  reset(); store = { geminiKey: 'k' }; plan['generativelanguage.googleapis.com'] = geminiOK(['sadece bir']); plan['translate.googleapis.com'] = gtxOK;
-  r = await translate(['one', 'two'], 'en', 'tr'); assert.equal(r.engine, 'Google'); assert.equal(calls.filter((c) => c.startsWith('generative')).length, 2);
+  // 5) Satır sayısı tutmuyor -> ikiye böler, tek satırda da uyuşmazsa cooldown yazmadan yedeğe geçer
+  reset(); store = { geminiKey: 'k' }; plan['generativelanguage.googleapis.com'] = geminiOK(['fazla 1', 'fazla 2', 'fazla 3']); plan['translate.googleapis.com'] = gtxOK;
+  r = await translate(['one', 'two'], 'en', 'tr'); assert.equal(r.engine, 'Google'); assert.equal(calls.filter((c) => c.startsWith('generative')).length, 2); assert.equal(cooldown.Gemini, undefined);
   // 6) Hatalı anahtar (400) -> 10 dk beklemeye alır, Google'a düşer, hata kaydı tutar ('Gemini: invalid')
   reset(); store = { geminiKey: 'bad' }; plan['generativelanguage.googleapis.com'] = () => json(400, { error: 'API key not valid' }); plan['translate.googleapis.com'] = gtxOK;
   r = await translate(['one', 'two'], 'en', 'tr'); assert.equal(r.engine, 'Google'); assert.match(r.errors[0], /Gemini: invalid/);
@@ -631,18 +637,18 @@ const reset = () => {
   );
   assert.equal(calls.length, 0, 'auto modunda cooldown sürerken hiçbir ağ isteği atılmamalı');
 
-  // 25) (1) Gemini model kademeleri (fast/balanced/quality listeleri) ve 404'te sıradaki modele düşme, 401'de düşmeme
+  // 25) (1) Gemini model kademeleri (fast/balanced/quality listeleri) ve 404/503'te sıradaki modele düşme, 401'de düşmeme
   {
     // Model listeleri
-    assert.deepEqual(GEMINI_TIERS.fast, ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite']);
-    assert.deepEqual(GEMINI_TIERS.balanced, ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite']);
-    assert.deepEqual(GEMINI_TIERS.quality, ['gemini-pro-latest', 'gemini-2.5-pro', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite']);
+    assert.deepEqual(GEMINI_TIERS.fast, ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite']);
+    assert.deepEqual(GEMINI_TIERS.balanced, ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite']);
+    assert.deepEqual(GEMINI_TIERS.quality, ['gemini-pro-latest', 'gemini-4-carbon', 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite']);
     assert.deepEqual(getGeminiModels('fast'), GEMINI_TIERS.fast);
     assert.deepEqual(getGeminiModels('balanced'), GEMINI_TIERS.balanced);
     assert.deepEqual(getGeminiModels('quality'), GEMINI_TIERS.quality);
     assert.deepEqual(getGeminiModels('unknown'), GEMINI_TIERS.fast);
     assert.deepEqual(getGeminiModels(), GEMINI_TIERS.fast);
-    assert.deepEqual(GEMINI_MODELS, GEMINI_MODELS_FAST);
+    assert.equal(require(require('path').join(__dirname, '../extension/background.js')).GEMINI_MODELS, undefined, 'Kullanılmayan GEMINI_MODELS silinmiş olmalı');
 
     // 404'te sıradaki modele düşme (viaGemini)
     reset();
@@ -658,17 +664,20 @@ const reset = () => {
     assert.deepEqual(geminiRes, ['bir', 'iki']);
     assert.equal(hitUrls.length, 2, 'İlk model 404 verince ikinci model denenmeli');
     assert.ok(hitUrls[0].includes('gemini-flash-latest'), 'İlk model gemini-flash-latest olmalı');
-    assert.ok(hitUrls[1].includes('gemini-2.5-flash'), 'İkinci model gemini-2.5-flash olmalı');
+    assert.ok(hitUrls[1].includes('gemini-3.8-flash'), 'İkinci model gemini-3.8-flash olmalı');
 
-    // 404'te sıradaki modele düşme (translate ile sync.geminiModel üzerinden)
+    // 404 ve 503'te sıradaki modele düşme (translate ile sync.geminiModel üzerinden)
     reset();
     store = { geminiKey: 'gem-key', engine: 'gemini' };
     syncStore = { geminiModel: 'quality' };
     const qualityHits = [];
     plan['generativelanguage.googleapis.com'] = (url) => {
       qualityHits.push(url);
-      if (url.includes('gemini-pro-latest') || url.includes('gemini-2.5-pro')) {
+      if (url.includes('gemini-pro-latest')) {
         return json(404, { error: 'not found' });
+      }
+      if (url.includes('gemini-4-carbon')) {
+        return json(503, { error: 'model overloaded' });
       }
       return geminiOK(['sonuç'])();
     };
@@ -677,7 +686,7 @@ const reset = () => {
     assert.deepEqual(tRes.res, ['sonuç']);
     assert.equal(qualityHits.length, 3);
     assert.ok(qualityHits[0].includes('gemini-pro-latest'));
-    assert.ok(qualityHits[1].includes('gemini-2.5-pro'));
+    assert.ok(qualityHits[1].includes('gemini-4-carbon'));
     assert.ok(qualityHits[2].includes('gemini-flash-latest'));
 
     // 401'de sıradaki modele DÜŞMEME (hemen hata fırlatır, tek istekte durur)
@@ -1057,7 +1066,7 @@ const reset = () => {
   }
 
   const {
-    sanitizeGlossary, formatGlossary, glossaryVariant,
+    sanitizeGlossary, formatGlossary,
     isValidVideoId, getVideoSummary, putVideoSummary,
     summarizeVideo,
   } = require(require('path').join(__dirname, '../extension/background.js'));
@@ -1244,52 +1253,7 @@ const reset = () => {
     assert.ok(!promptNoGlossary3.includes('<glossary>'));
   }
 
-  // 33) (4) glossaryVariant aynı girdi aynı çıktı, sıra/içerik değişince farklı, boşsa ''
-  {
-    // a) Boşsa ''
-    assert.equal(glossaryVariant([]), '');
-    assert.equal(glossaryVariant(null), '');
-    assert.equal(glossaryVariant(undefined), '');
-    assert.equal(glossaryVariant([{ src: '' }]), '');
-    assert.equal(glossaryVariant([{ src: '<>' }]), '');
-
-    // b) Aynı girdi aynı çıktı
-    const listA = [
-      { src: 'API', dst: 'Uygulama Arayüzü' },
-      { src: 'Docker' },
-    ];
-    const listACopy = [
-      { src: 'API', dst: 'Uygulama Arayüzü' },
-      { src: 'Docker' },
-    ];
-    const hashA1 = glossaryVariant(listA);
-    const hashA2 = glossaryVariant(listACopy);
-    assert.ok(hashA1.startsWith('g'));
-    assert.equal(hashA1, hashA2, 'Aynı girdi aynı variant kodunu üretmeli');
-
-    // c) İçerik değişince farklı
-    const listB = [
-      { src: 'API', dst: 'Farklı Çeviri' },
-      { src: 'Docker' },
-    ];
-    assert.notEqual(glossaryVariant(listB), hashA1, 'İçerik değişince variant farklı olmalı');
-
-    const listC = [
-      { src: 'API', dst: 'Uygulama Arayüzü' },
-      { src: 'Kubernetes' },
-    ];
-    assert.notEqual(glossaryVariant(listC), hashA1, 'Terim değişince variant farklı olmalı');
-
-    // d) Sıra değişince farklı
-    const listReordered = [
-      { src: 'Docker' },
-      { src: 'API', dst: 'Uygulama Arayüzü' },
-    ];
-    const hashReordered = glossaryVariant(listReordered);
-    assert.notEqual(hashReordered, hashA1, 'Sıra değişince variant farklı olmalı');
-  }
-
-  // 34) (5) translate mesajındaki summary alanı istemin <video_context> bloğuna girer
+  // 33) translate mesajındaki summary alanı istemin <video_context> bloğuna girer
   {
     reset();
     store = { geminiKey: 'gem-key-trans', engine: 'gemini' };
@@ -1346,5 +1310,398 @@ const reset = () => {
     assert.ok(promptDirect.includes(`Summary: ${SUMMARY_TEXT}`));
   }
 
-  console.log('34/34 motor testi geçti');
+  // 34) Groq GROQ_MODELS: 120b 404/503/model_decommissioned -> 20b yedeği, reasoning parametreleri ve 401'de hemen fırlatma
+  {
+    assert.deepEqual(GROQ_MODELS, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+
+    // a) 120b 404 -> 20b başarılı ve gövdede reasoning_effort: 'low', include_reasoning: false (reasoning_format yok)
+    reset();
+    store = { groqKey: 'groq-k', engine: 'groq' };
+    const groqBodies = [];
+    plan['api.groq.com'] = (_url, opts) => {
+      const b = JSON.parse(opts.body);
+      groqBodies.push(b);
+      if (b.model === 'openai/gpt-oss-120b') {
+        return json(404, { error: { message: 'Model not found', code: 'model_not_found' } });
+      }
+      return groqOK(['merhaba', 'dünya'])();
+    };
+    const res404 = await translate(['hello', 'world'], 'en', 'tr');
+    assert.equal(res404.engine, 'Groq');
+    assert.deepEqual(res404.res, ['merhaba', 'dünya']);
+    assert.equal(groqBodies.length, 2);
+    assert.equal(groqBodies[0].model, 'openai/gpt-oss-120b');
+    assert.equal(groqBodies[1].model, 'openai/gpt-oss-20b');
+    for (const b of groqBodies) {
+      assert.equal(b.reasoning_effort, 'low');
+      assert.equal(b.include_reasoning, false);
+      assert.equal(b.reasoning_format, undefined, 'reasoning_format ile birlikte kullanılmamalı');
+    }
+
+    // b) 400 model_decommissioned (anahtar geçersiz değil) -> 20b'ye geçer
+    reset();
+    const decomModels = [];
+    plan['api.groq.com'] = (_url, opts) => {
+      const b = JSON.parse(opts.body);
+      decomModels.push(b.model);
+      if (b.model === 'openai/gpt-oss-120b') {
+        return json(400, { error: { code: 'model_decommissioned', message: 'The model has been decommissioned' } });
+      }
+      return groqOK(['tamam'])();
+    };
+    assert.deepEqual(await viaGroq('groq-k', ['ok'], 'en', 'tr'), ['tamam']);
+    assert.deepEqual(decomModels, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+
+    // c) 503 -> 20b'ye geçer
+    reset();
+    const models503 = [];
+    plan['api.groq.com'] = (_url, opts) => {
+      const b = JSON.parse(opts.body);
+      models503.push(b.model);
+      if (b.model === 'openai/gpt-oss-120b') return json(503, 'Service Unavailable');
+      return groqOK(['hazır'])();
+    };
+    assert.deepEqual(await viaGroq('groq-k', ['ready'], 'en', 'tr'), ['hazır']);
+    assert.deepEqual(models503, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+
+    // d) 401 veya INVALID_KEY_RE -> hemen fırlatır (20b denenmez)
+    reset();
+    let badKeyHits = 0;
+    plan['api.groq.com'] = () => {
+      badKeyHits++;
+      return json(400, { error: { code: 'invalid_api_key', message: 'Invalid API Key' } });
+    };
+    await assert.rejects(() => viaGroq('bad-groq', ['one'], 'en', 'tr'));
+    assert.equal(badKeyHits, 1, 'Geçersiz anahtarda ikinci model denenmemeli');
+  }
+
+  // 35) Model bazlı kısa bellek (modelCooldown): ikinci çağrıda ölü modeli atlar, tümü beklemedeyse boş geçmez, anahtar değişince silinir
+  {
+    reset();
+    let nowVal = 1_000_000;
+    config.now = () => nowVal;
+    store = { geminiKey: 'gem-k', engine: 'gemini' };
+    const hitModels = [];
+    plan['generativelanguage.googleapis.com'] = (url) => {
+      const m = url.match(/models\/([^:]+):/);
+      const model = m ? m[1] : url;
+      hitModels.push(model);
+      if (model === 'gemini-flash-lite-latest') return json(404, { error: 'not found' });
+      return geminiOK(['bir'])();
+    };
+
+    // İlk çağrıda ilk model 404 alır (60 dk bekleme), ikinci model başarılı olur
+    const r1 = await translate(['one'], 'en', 'tr');
+    assert.equal(r1.engine, 'Gemini');
+    assert.deepEqual(hitModels, ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite']);
+    assert.equal(modelCooldown['gemini/gemini-flash-lite-latest'], nowVal + 60 * 60 * 1000);
+    assert.equal(modelCooldown['gemini/gemini-3.5-flash-lite'], undefined);
+
+    // İkinci çağrıda (10 dk sonra) ölü model hiç denenmez, doğrudan ikinci modele gider
+    hitModels.length = 0;
+    nowVal += 10 * 60 * 1000;
+    const r2 = await translate(['one'], 'en', 'tr');
+    assert.equal(r2.engine, 'Gemini');
+    assert.deepEqual(hitModels, ['gemini-3.5-flash-lite'], 'Ölü model ikinci çağrıda atlanmalı');
+
+    // 429/503 için 60 sn bekleme
+    reset();
+    nowVal = 2_000_000;
+    config.now = () => nowVal;
+    const groqHits = [];
+    plan['api.groq.com'] = (_url, opts) => {
+      const m = JSON.parse(opts.body).model;
+      groqHits.push(m);
+      if (m === 'openai/gpt-oss-120b') return json(429, { error: 'rate limit' });
+      return groqOK(['iki'])();
+    };
+    await viaGroq('gk', ['two'], 'en', 'tr');
+    assert.equal(modelCooldown['groq/openai/gpt-oss-120b'], nowVal + 60 * 1000);
+    groqHits.length = 0;
+    nowVal += 30 * 1000; // 30 sn sonra hâlâ beklemede
+    await viaGroq('gk', ['two'], 'en', 'tr');
+    assert.deepEqual(groqHits, ['openai/gpt-oss-20b']);
+    groqHits.length = 0;
+    nowVal += 31 * 1000; // 61 sn sonra süre doldu, tekrar 120b denenir
+    plan['api.groq.com'] = (_url, opts) => {
+      groqHits.push(JSON.parse(opts.body).model);
+      return groqOK(['iki'])();
+    };
+    await viaGroq('gk', ['two'], 'en', 'tr');
+    assert.deepEqual(groqHits, ['openai/gpt-oss-120b']);
+
+    // Listedeki TÜM modeller beklemedeyse yine de hepsini dene (asla boş geçme)
+    reset();
+    nowVal = 3_000_000;
+    config.now = () => nowVal;
+    modelCooldown['groq/openai/gpt-oss-120b'] = nowVal + 60_000;
+    modelCooldown['groq/openai/gpt-oss-20b'] = nowVal + 60_000;
+    const allCoolHits = [];
+    plan['api.groq.com'] = (_url, opts) => {
+      const m = JSON.parse(opts.body).model;
+      allCoolHits.push(m);
+      if (m === 'openai/gpt-oss-120b') return json(503, 'busy');
+      return groqOK(['kurtarıldı'])();
+    };
+    const rescued = await viaGroq('gk', ['saved'], 'en', 'tr');
+    assert.deepEqual(rescued, ['kurtarıldı']);
+    assert.deepEqual(allCoolHits, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+
+    // geminiKey / groqKey değişince ilgili sağlayıcının model beklemeleri silinir
+    modelCooldown['gemini/gemini-flash-lite-latest'] = nowVal + 3600_000;
+    modelCooldown['groq/openai/gpt-oss-120b'] = nowVal + 3600_000;
+    assert.ok(storageListeners.length > 0, 'storage.onChanged dinleyicisi kayıtlı olmalı');
+    for (const fn of storageListeners) fn({ geminiKey: { oldValue: 'a', newValue: 'b' } }, 'local');
+    assert.equal(modelCooldown['gemini/gemini-flash-lite-latest'], undefined, 'geminiKey değişince gemini model beklemesi silinmeli');
+    assert.ok(modelCooldown['groq/openai/gpt-oss-120b'] > 0, 'groq model beklemesi korunmalı');
+    for (const fn of storageListeners) fn({ groqKey: { oldValue: 'x', newValue: 'y' } }, 'local');
+    assert.equal(modelCooldown['groq/openai/gpt-oss-120b'], undefined, 'groqKey değişince groq model beklemesi silinmeli');
+  }
+
+  // 36) Satır sayısı uyuşmazlığı (mismatch) -> ikiye bölme (<=3 seviye) ve alt parçalarda ctx.before/ctx.after komşuları
+  {
+    reset();
+    store = { geminiKey: 'gem-k', engine: 'gemini' };
+    const lines10 = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'];
+    const capturedUsers = [];
+    const capturedPrompts = [];
+
+    plan['generativelanguage.googleapis.com'] = (_url, opts) => {
+      const body = JSON.parse(opts.body);
+      capturedPrompts.push(body.systemInstruction.parts[0].text);
+      const userObj = JSON.parse(body.contents[0].parts[0].text);
+      capturedUsers.push(userObj);
+      const chunkLines = Array.isArray(userObj) ? userObj : userObj.lines;
+      if (chunkLines.length === 10) {
+        // İlk istekte eksik satır döndür -> ikiye bölme tetiklensin
+        return geminiOK(['yanlış 1', 'yanlış 2'])();
+      }
+      return geminiOK(chunkLines.map((s) => 'TR_' + s))();
+    };
+
+    const splitRes = await translate(lines10, 'en', 'tr', {
+      meta: { title: 'Bölme Testi' },
+      before: ['ÖNCE_1', 'ÖNCE_2'],
+      after: ['SONRA_1', 'SONRA_2'],
+    });
+    assert.equal(splitRes.engine, 'Gemini');
+    assert.deepEqual(splitRes.res, lines10.map((s) => 'TR_' + s));
+    assert.equal(capturedUsers.length, 3, 'Tam parça + sol yarı + sağ yarı olmak üzere 3 istek atılmalı');
+
+    // Sol yarı: lines = L1..L5, before = orijinal before, after = sağ yarının ilk 2 satırı (L6, L7)
+    assert.deepEqual(capturedUsers[1], {
+      before: ['ÖNCE_1', 'ÖNCE_2'],
+      lines: ['L1', 'L2', 'L3', 'L4', 'L5'],
+      after: ['L6', 'L7'],
+    });
+    // Sağ yarı: lines = L6..L10, before = sol yarının son 4 satırı (L2..L5), after = orijinal after
+    assert.deepEqual(capturedUsers[2], {
+      before: ['L2', 'L3', 'L4', 'L5'],
+      lines: ['L6', 'L7', 'L8', 'L9', 'L10'],
+      after: ['SONRA_1', 'SONRA_2'],
+    });
+    assert.ok(capturedPrompts[1].includes('Title: Bölme Testi'));
+    assert.ok(capturedPrompts[2].includes('Title: Bölme Testi'));
+
+    // En fazla 3 seviye bölme sınırı: 16 satırda her seferinde yanlış sayı dönerse 16->8->4->2 (seviye 3) sonrasında durur, 1'e inmez
+    reset();
+    const seenLengths = [];
+    plan['generativelanguage.googleapis.com'] = (_url, opts) => {
+      const u = JSON.parse(JSON.parse(opts.body).contents[0].parts[0].text);
+      const arr = Array.isArray(u) ? u : u.lines;
+      seenLengths.push(arr.length);
+      return geminiOK(['hep tek eleman'])();
+    };
+    const lines16 = Array.from({ length: 16 }, (_, i) => 'S' + i);
+    await assert.rejects(
+      () => viaGemini('gem-k', lines16, 'en', 'tr'),
+      (err) => {
+        assert.equal(err.code, 'mismatch');
+        return true;
+      },
+    );
+    assert.deepEqual(seenLengths, [16, 8, 4, 2], 'En fazla 3 seviye bölmeli (4. seviyede tek satıra bölmemeli)');
+  }
+
+  // 37) Mismatch motoru cooldown'a almaz; auto modda sonraki motora geçer; diğer hatalarda bir kez daha deneme korunur
+  {
+    reset();
+    store = { geminiKey: 'gem-k', groqKey: 'groq-k', engine: 'auto' };
+    plan['generativelanguage.googleapis.com'] = () => geminiOK(['uyuşmayan 1', 'uyuşmayan 2', 'uyuşmayan 3'])();
+    plan['api.groq.com'] = groqOK(['bir', 'iki']);
+
+    const autoMismatch = await translate(['one', 'two'], 'en', 'tr');
+    assert.equal(autoMismatch.engine, 'Groq');
+    assert.deepEqual(autoMismatch.res, ['bir', 'iki']);
+    assert.deepEqual(autoMismatch.issues, [{ engine: 'Gemini', code: 'mismatch' }]);
+    assert.equal(cooldown.Gemini, undefined, 'Mismatch durumunda motor cooldown\'a alınmamalı');
+    assert.equal(cooldownCode.Gemini, undefined);
+
+    // Sonraki çeviride Gemini beklemede olmadığı için tekrar denenir ve bu kez başarılı olur
+    plan['generativelanguage.googleapis.com'] = geminiOK(['bir', 'iki']);
+    const nextRes = await translate(['one', 'two'], 'en', 'tr');
+    assert.equal(nextRes.engine, 'Gemini');
+
+    // Mismatch dışındaki ağ hatasında mevcut "bir kez daha dene" davranışı korunur
+    reset();
+    store = { geminiKey: 'gem-k', engine: 'gemini' };
+    let netAttempts = 0;
+    plan['generativelanguage.googleapis.com'] = () => {
+      netAttempts++;
+      if (netAttempts === 1) throw new TypeError('Failed to fetch');
+      return geminiOK(['başarılı'])();
+    };
+    const retryOk = await translate(['ok'], 'en', 'tr');
+    assert.equal(retryOk.engine, 'Gemini');
+    assert.equal(netAttempts, 2, 'Ağ hatasında bir kez daha deneme korunmalı');
+  }
+
+  // 38) summarizeVideo hatası (bozuk JSON, 5xx, ağ, zaman aşımı) motor cooldown'u yazmaz; 401/429 yazar
+  {
+    // a) Bozuk JSON -> cooldown yazılmaz, tekrar denenmez
+    reset();
+    store = { geminiKey: 'gem-k', engine: 'gemini' };
+    let sumCalls = 0;
+    plan['generativelanguage.googleapis.com'] = () => {
+      sumCalls++;
+      return json(200, { candidates: [{ content: { parts: [{ text: 'kesinlikle gecerli json degil {{{' }] } }] });
+    };
+    const badJsonRes = await summarizeVideo('VidBadJson1', { title: 'Test' }, ['Sample']);
+    assert.equal(badJsonRes.ok, false);
+    assert.equal(sumCalls, 1, 'Özet hatasında gereksiz tekrar deneme yapılmamalı');
+    assert.equal(cooldown.Gemini, undefined, 'Bozuk JSON özeti çeviri motorunu cooldown\'a almamalı');
+
+    // Hemen ardından çeviri çağrısı Gemini'yi sorunsuz kullanabilmeli
+    plan['generativelanguage.googleapis.com'] = geminiOK(['çevrildi']);
+    const trAfterSum = await translate(['translated'], 'en', 'tr');
+    assert.equal(trAfterSum.engine, 'Gemini');
+
+    // b) 500 sunucu hatası ve ağ hatası -> cooldown yazılmaz
+    reset();
+    store = { geminiKey: 'gem-k', engine: 'gemini' };
+    plan['generativelanguage.googleapis.com'] = () => json(500, 'Internal Error');
+    const err500 = await summarizeVideo('VidErr50001', { title: 'T' }, ['S']);
+    assert.equal(err500.ok, false);
+    assert.equal(err500.code, 'server');
+    assert.equal(cooldown.Gemini, undefined, '5xx özet hatası cooldown yazmamalı');
+
+    plan['generativelanguage.googleapis.com'] = () => { throw new TypeError('network fail'); };
+    const errNet = await summarizeVideo('VidErrNet01', { title: 'T' }, ['S']);
+    assert.equal(errNet.ok, false);
+    assert.equal(errNet.code, 'network');
+    assert.equal(cooldown.Gemini, undefined, 'Ağ özet hatası cooldown yazmamalı');
+
+    // c) 429 (quota) ve 401 (invalid) -> cooldown YAZILIR
+    plan['generativelanguage.googleapis.com'] = () => json(429, { error: 'quota' });
+    const err429 = await summarizeVideo('VidErr42901', { title: 'T' }, ['S']);
+    assert.equal(err429.ok, false);
+    assert.equal(err429.code, 'quota');
+    assert.ok(cooldown.Gemini > Date.now(), '429 özet hatasında cooldown yazılmalı');
+    assert.equal(cooldownCode.Gemini, 'quota');
+
+    reset();
+    store = { geminiKey: 'bad-k', engine: 'gemini' };
+    plan['generativelanguage.googleapis.com'] = () => json(401, { error: 'unauthorized' });
+    const err401 = await summarizeVideo('VidErr40101', { title: 'T' }, ['S']);
+    assert.equal(err401.ok, false);
+    assert.equal(err401.code, 'invalid');
+    assert.ok(cooldown.Gemini > Date.now(), '401 özet hatasında cooldown yazılmalı');
+    assert.equal(cooldownCode.Gemini, 'invalid');
+  }
+
+  // 39) retryAfterMs: 429 sonrası ~20000 (zincirdeki en küçük pozitif bekleme), nokey ve beklemesiz durumda 0
+  {
+    // a) auto modda Gemini 429 (60 sn) + Google 429 (20 sn) -> en küçük pozitif bekleme ~20000 ms
+    reset();
+    store = { geminiKey: 'gem-k', engine: 'auto' };
+    plan['generativelanguage.googleapis.com'] = () => json(429, { error: 'quota' });
+    plan['translate.googleapis.com'] = () => json(429, { error: 'rate limit' });
+
+    await assert.rejects(
+      () => translate(['hello'], 'en', 'tr'),
+      (err) => {
+        assert.ok(err instanceof TranslateError);
+        assert.ok(err.retryAfterMs >= 18000 && err.retryAfterMs <= 20500, `retryAfterMs ~20000 olmalı, gelen: ${err.retryAfterMs}`);
+        return true;
+      },
+    );
+
+    // handleMessage üzerinden de { ok: false, error, issues, retryAfterMs } döner
+    reset();
+    store = { engine: 'google' };
+    plan['translate.googleapis.com'] = () => json(429, 'Too Many Requests');
+    const hmFail429 = await new Promise((resolve) => {
+      handleMessage({ type: 'translate', lines: ['hello'], sl: 'en', tl: 'tr' }, {}, resolve);
+    });
+    assert.equal(hmFail429.ok, false);
+    assert.equal(hmFail429.error.code, 'quota');
+    assert.ok(hmFail429.retryAfterMs >= 18000 && hmFail429.retryAfterMs <= 20500, `handleMessage retryAfterMs ~20000 olmalı, gelen: ${hmFail429.retryAfterMs}`);
+
+    // b) nokey durumunda retryAfterMs === 0
+    reset();
+    store = { geminiKey: '', engine: 'gemini' };
+    const hmNoKey = await new Promise((resolve) => {
+      handleMessage({ type: 'translate', lines: ['hello'], sl: 'en', tl: 'tr' }, {}, resolve);
+    });
+    assert.equal(hmNoKey.ok, false);
+    assert.equal(hmNoKey.error.code, 'nokey');
+    assert.equal(hmNoKey.retryAfterMs, 0);
+
+    // c) Hiçbir motor beklemede değilse (ör. mismatch) retryAfterMs === 0
+    reset();
+    store = { geminiKey: 'gem-k', engine: 'gemini' };
+    plan['generativelanguage.googleapis.com'] = geminiOK(['fazla 1', 'fazla 2']);
+    const hmMismatch = await new Promise((resolve) => {
+      handleMessage({ type: 'translate', lines: ['tek satır'], sl: 'en', tl: 'tr' }, {}, resolve);
+    });
+    assert.equal(hmMismatch.ok, false);
+    assert.equal(hmMismatch.error.code, 'mismatch');
+    assert.equal(hmMismatch.retryAfterMs, 0);
+  }
+
+  // 40) clearCooldown mesajı: invalid motorları korur, diğer motor ve model beklemelerini siler
+  {
+    reset();
+    const future = Date.now() + 120_000;
+    cooldown.Gemini = future;
+    cooldownCode.Gemini = 'invalid';
+    cooldown.Groq = future;
+    cooldownCode.Groq = 'quota';
+    cooldown.Custom = future;
+    cooldownCode.Custom = 'timeout';
+    cooldown.Google = future;
+    cooldownCode.Google = 'server';
+    modelCooldown['groq/openai/gpt-oss-120b'] = future;
+    modelCooldown['gemini/gemini-3.5-flash-lite'] = future;
+
+    const clearResp = await new Promise((resolve) => {
+      handleMessage({ type: 'clearCooldown' }, {}, resolve);
+    });
+    assert.deepEqual(clearResp, { ok: true });
+
+    // Kodu 'invalid' olan Gemini korunmalı
+    assert.equal(cooldown.Gemini, future, 'invalid kodlu motor beklemesi korunmalı');
+    assert.equal(cooldownCode.Gemini, 'invalid');
+
+    // Diğer tüm motor ve model beklemeleri silinmiş olmalı
+    assert.equal(cooldown.Groq, undefined);
+    assert.equal(cooldownCode.Groq, undefined);
+    assert.equal(cooldown.Custom, undefined);
+    assert.equal(cooldownCode.Custom, undefined);
+    assert.equal(cooldown.Google, undefined);
+    assert.equal(cooldownCode.Google, undefined);
+    assert.deepEqual(modelCooldown, {});
+  }
+
+  // 41) Beklemede olmayan motor varken retryAfterMs 0: Gemini 10 dk beklemedeyken Google'ın anlık ağ hatası parçayı düşürmemeli
+  {
+    reset();
+    store = { geminiKey: 'k' };
+    cooldown.Gemini = Date.now() + 600000; cooldownCode.Gemini = 'invalid';
+    plan = { 'translate.googleapis.com': () => { throw new TypeError('network'); } };
+    await assert.rejects(translate(['a'], 'en', 'tr'), (e) => e.retryAfterMs === 0);
+    reset(); store = {};
+  }
+
+  console.log('41/41 motor testi geçti');
 })().catch((e) => { console.error('BAŞARISIZ:', e.message); process.exit(1); });

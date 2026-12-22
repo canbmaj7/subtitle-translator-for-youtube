@@ -137,8 +137,25 @@
     const navEng = makeNavRow(ns.t('navEngine'), 'engine', showPage);
     const navTrans = makeNavRow(ns.t('navTranscript'), 'transcript', showPage);
     const navApp = makeNavRow(ns.t('navAppearance'), 'appearance', showPage);
-    const navAdv = makeNavRow(ns.t('navAdvanced'), 'advanced', showPage);
-    pMain.append(header, progBox, statusBox, chkEnabled.row, navLang.row, navEng.row, navTrans.row, navApp.row, navAdv.row);
+
+    // Tek satırlık alt bilgi: sürüm, kısayol ve GitHub bağlantısı
+    const footer = el('div', 'ytr-footer');
+    const footerMeta = el('span', 'ytr-footer-meta');
+    let ver = '';
+    try { if (typeof chrome !== 'undefined' && chrome && chrome.runtime && chrome.runtime.getManifest) ver = chrome.runtime.getManifest().version || ''; } catch (_) {}
+    const verEl = el('span', 'ytr-footer-ver', ver ? 'v' + ver : '');
+    verEl.hidden = !ver;
+    const kbdEl = el('span', 'ytr-footer-kbd', 'Alt+Shift+T');
+    kbdEl.title = ns.t('shortcutNote');
+    footerMeta.append(verEl, kbdEl);
+    const repoLink = el('a', 'ytr-footer-link', ns.t('rowRepoPrivacy') + ' ↗');
+    repoLink.setAttribute('role', 'menuitem'); repoLink.tabIndex = 0;
+    repoLink.href = 'https://github.com/canbmaj7/subtitle-translator-for-youtube';
+    repoLink.target = '_blank'; repoLink.rel = 'noopener noreferrer';
+    repoLink.title = ns.t('rowRepoPrivacy');
+    footer.append(footerMeta, repoLink);
+
+    pMain.append(header, progBox, statusBox, chkEnabled.row, navLang.row, navEng.row, navTrans.row, navApp.row, footer);
     pages.main = pMain;
 
     // Dil Sayfası
@@ -151,7 +168,16 @@
       const item = el('div', 'ytr-row ytr-menuitem ytr-radio-row');
       item.setAttribute('role', 'menuitemradio'); item.setAttribute('aria-checked', 'false'); item.tabIndex = 0;
       item.append(el('span', 'ytr-radio-check', '✓'), el('span', 'ytr-row-label', ns.langLabel ? ns.langLabel(code) : code));
-      item.addEventListener('click', (e) => { e.stopPropagation(); setSetting('target', code); });
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (ns.pickTarget) {
+          const res = ns.pickTarget(code);
+          if (ns.refreshUI) ns.refreshUI();
+          if (res && typeof res.then === 'function') res.then(() => { if (ns.refreshUI) ns.refreshUI(); }, () => {});
+        } else {
+          setSetting('target', code);
+        }
+      });
       langList.appendChild(item);
       langItems[code] = item;
     }
@@ -190,10 +216,14 @@
     const geminiQualityRow = el('div', 'ytr-quality-row'); geminiQualityRow.hidden = true;
     geminiQualityRow.append(el('span', 'ytr-quality-label', ns.t('labelGeminiQuality')));
     const qGroup = el('div', 'ytr-quality-group');
+    qGroup.setAttribute('role', 'radiogroup');
+    qGroup.setAttribute('aria-label', ns.t('labelGeminiQuality'));
     const qBtns = {};
     for (const [tier, lKey] of [['fast', 'qualityFast'], ['balanced', 'qualityBalanced'], ['quality', 'qualityBest']]) {
       const b = el('button', 'ytr-quality-btn', ns.t(lKey));
       b.type = 'button'; b.dataset.quality = tier;
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('aria-checked', 'false');
       b.addEventListener('click', (e) => { e.stopPropagation(); setSetting('geminiModel', tier); });
       qGroup.appendChild(b);
       qBtns[tier] = b;
@@ -213,23 +243,6 @@
     const appSub = ns.pages && ns.pages.appearance ? ns.pages.appearance.build(subCtx) : { page: el('div', 'ytr-page') };
     pages.transcript = transSub.page;
     pages.appearance = appSub.page;
-
-    // Gelişmiş Sayfası (Kısayol notu dahil)
-    const pAdv = el('div', 'ytr-page'); pAdv.hidden = true;
-    const verRow = el('div', 'ytr-row ytr-menuitem');
-    verRow.setAttribute('role', 'menuitem'); verRow.tabIndex = 0;
-    let ver = '0.5.2';
-    try { if (chrome && chrome.runtime && chrome.runtime.getManifest) ver = chrome.runtime.getManifest().version; } catch (_) {}
-    verRow.append(el('span', 'ytr-row-label', ns.t('rowVersion')), el('span', 'ytr-row-value', 'v' + ver));
-
-    const shortcutRow = el('div', 'ytr-shortcut-row', ns.t('shortcutNote'));
-    const repoLink = el('a', 'ytr-row ytr-menuitem ytr-link-row');
-    repoLink.setAttribute('role', 'menuitem'); repoLink.tabIndex = 0;
-    repoLink.href = 'https://github.com/canbmaj7/subtitle-translator-for-youtube';
-    repoLink.target = '_blank'; repoLink.rel = 'noopener noreferrer';
-    repoLink.append(el('span', 'ytr-row-label', ns.t('rowRepoPrivacy')), el('span', 'ytr-row-arrow', '↗'));
-    pAdv.append(makeBackHeader(ns.t('navAdvanced'), () => showPage('main')), verRow, shortcutRow, repoLink);
-    pages.advanced = pAdv;
 
     Object.assign(refs, {
       enabled: chkEnabled.input, orig: chkOrig.input, wait: chkWait.input,
@@ -264,7 +277,11 @@
       }
       geminiQualityRow.hidden = (enginePref !== 'gemini');
       const curTier = s.geminiModel || 'fast';
-      for (const [tier, b] of Object.entries(qBtns)) b.classList.toggle('ytr-selected', tier === curTier);
+      for (const [tier, b] of Object.entries(qBtns)) {
+        const active = tier === curTier;
+        b.classList.toggle('ytr-selected', active);
+        b.setAttribute('aria-checked', String(active));
+      }
 
       const issue = findRelevantIssue(enginePref, loc.lastIssues);
       issueBox.hidden = !issue;

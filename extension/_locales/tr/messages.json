@@ -211,6 +211,10 @@
     "message": "Videonun altyazısı zaten hedef dilde, çevrilecek bir şey yok.",
     "description": "Panel note"
   },
+  "noteNoCaptions": {
+    "message": "Bu videoda altyazı yok, çevrilecek bir şey bulunamadı.",
+    "description": "Panel note"
+  },
   "toastTranslationOn": {
     "message": "Çeviri açık",
     "description": "Toast when translation is enabled"
@@ -238,10 +242,6 @@
   "navAppearance": {
     "message": "Görünüm",
     "description": "Appearance subpage row"
-  },
-  "navAdvanced": {
-    "message": "Gelişmiş",
-    "description": "Advanced subpage row"
   },
   "rowBgOpacity": {
     "message": "Arka plan saydamlığı",
@@ -290,6 +290,10 @@
   "transcriptNoMatch": {
     "message": "Eşleşen satır bulunamadı.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnTranslateAll": {
+    "message": "Tümünü çevir",
+    "description": "Translate entire transcript button"
   },
   "btnCopy": {
     "message": "Kopyala",
@@ -450,10 +454,6 @@
   "issueUnknown": {
     "message": "Beklenmeyen bir çeviri hatası oluştu.",
     "description": "Error message for unknown code"
-  },
-  "rowVersion": {
-    "message": "Sürüm",
-    "description": "Version label in advanced page"
   },
   "rowRepoPrivacy": {
     "message": "Kaynak kodu ve gizlilik",

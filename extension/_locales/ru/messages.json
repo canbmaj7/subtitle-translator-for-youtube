@@ -211,6 +211,10 @@
     "message": "Субтитры видео уже на выбранном языке, переводить нечего.",
     "description": "Panel note"
   },
+  "noteNoCaptions": {
+    "message": "У этого видео нет субтитров, переводить нечего.",
+    "description": "Panel note"
+  },
   "toastTranslationOn": {
     "message": "Перевод включен",
     "description": "Toast when translation is enabled"
@@ -238,10 +242,6 @@
   "navAppearance": {
     "message": "Внешний вид",
     "description": "Appearance subpage row"
-  },
-  "navAdvanced": {
-    "message": "Дополнительно",
-    "description": "Advanced subpage row"
   },
   "rowBgOpacity": {
     "message": "Прозрачность фона",
@@ -290,6 +290,10 @@
   "transcriptNoMatch": {
     "message": "Совпадений не найдено.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnTranslateAll": {
+    "message": "Перевести всё",
+    "description": "Translate entire transcript button"
   },
   "btnCopy": {
     "message": "Копировать",
@@ -450,10 +454,6 @@
   "issueUnknown": {
     "message": "Произошла непредвиденная ошибка перевода.",
     "description": "Error message for unknown code"
-  },
-  "rowVersion": {
-    "message": "Версия",
-    "description": "Version label in advanced page"
   },
   "rowRepoPrivacy": {
     "message": "Исходный код и конфиденциальность",

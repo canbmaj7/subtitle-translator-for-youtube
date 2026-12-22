@@ -65,33 +65,78 @@
 
     function getTranscriptData() {
       const d = (ns.getTranscript && ns.getTranscript()) || {};
-      return { sentences: Array.isArray(d.sentences) ? d.sentences : [], sl: d.sl || '', title: d.title || '' };
+      return {
+        sentences: Array.isArray(d.sentences) ? d.sentences : [],
+        sl: d.sl || '',
+        title: d.title || '',
+        target: d.target || '',
+        progress: d.progress || null,
+      };
+    }
+
+    function exportMode() {
+      const s = (getSettings && getSettings()) || {};
+      return s.showOriginal ? 'both' : 'translation';
     }
 
     function buildDownloadName(ext) {
-      const { title } = getTranscriptData();
-      const s = getSettings ? getSettings() : {};
-      const lang = s.target || (ns.defaultTarget ? ns.defaultTarget() : 'en');
+      const { title, target } = getTranscriptData();
+      const s = (getSettings && getSettings()) || {};
+      const lang = target || (ns.getTarget && ns.getTarget()) || s.target || (ns.defaultTarget ? ns.defaultTarget() : 'en');
       return ns.safeFileName ? ns.safeFileName(title, lang, ext) : `subtitles.${lang}.${ext}`;
     }
 
     const actionsEl = el('div', 'ytr-trans-actions');
+    const translateAllBtn = makeActionBtn('btnTranslateAll', () => {
+      if (ns.translateAll) ns.translateAll();
+      const { sentences, progress } = getTranscriptData();
+      updateButtons(sentences, progress);
+    });
+    translateAllBtn.classList.add('ytr-translate-all-btn');
+    translateAllBtn.hidden = true;
+
     const copyBtn = makeActionBtn('btnCopy', () => {
       if (!currentSentences.length || !ns.toTxt || !navigator.clipboard || !navigator.clipboard.writeText) return;
-      navigator.clipboard.writeText(ns.toTxt(currentSentences)).then(() => {
+      navigator.clipboard.writeText(ns.toTxt(currentSentences, { mode: exportMode() })).then(() => {
         copyBtn.textContent = ns.t('msgCopied');
         clearTimeout(copyTimer);
         copyTimer = setTimeout(() => { copyBtn.textContent = ns.t('btnCopy'); }, 1500);
       }).catch(() => {});
     });
     const srtBtn = makeActionBtn('btnDownloadSrt', () => {
-      if (currentSentences.length && ns.toSrt) downloadBlob(ns.toSrt(currentSentences), buildDownloadName('srt'));
+      if (currentSentences.length && ns.toSrt) downloadBlob(ns.toSrt(currentSentences, { mode: exportMode() }), buildDownloadName('srt'));
     });
     const txtBtn = makeActionBtn('btnDownloadTxt', () => {
-      if (currentSentences.length && ns.toTxt) downloadBlob(ns.toTxt(currentSentences, { timestamps: true }), buildDownloadName('txt'));
+      if (currentSentences.length && ns.toTxt) downloadBlob(ns.toTxt(currentSentences, { timestamps: true, mode: exportMode() }), buildDownloadName('txt'));
     });
-    actionsEl.append(copyBtn, srtBtn, txtBtn);
+    actionsEl.append(translateAllBtn, copyBtn, srtBtn, txtBtn);
     page.append(backRow, searchWrap, listEl, actionsEl);
+
+    function updateButtons(sentences, progress) {
+      const hasAny = sentences.length > 0;
+      copyBtn.disabled = !hasAny;
+      srtBtn.disabled = !hasAny;
+      txtBtn.disabled = !hasAny;
+
+      const st = ns.stats
+        ? ns.stats(sentences)
+        : { total: sentences.length, translated: sentences.filter((s) => s && s.tr && String(s.tr).trim()).length };
+      const hasUntranslated = st.total > 0 && st.translated < st.total;
+      if (!hasUntranslated) {
+        translateAllBtn.hidden = true;
+        translateAllBtn.disabled = false;
+        translateAllBtn.textContent = ns.t('btnTranslateAll');
+        return;
+      }
+      translateAllBtn.hidden = false;
+      if (progress && progress.all && progress.active) {
+        translateAllBtn.disabled = true;
+        translateAllBtn.textContent = `${st.translated}/${st.total}`;
+      } else {
+        translateAllBtn.disabled = false;
+        translateAllBtn.textContent = ns.t('btnTranslateAll');
+      }
+    }
 
     function applyFilter() {
       const q = searchInput.value || '';
@@ -134,12 +179,9 @@
     }
 
     function syncList() {
-      const { sentences } = getTranscriptData();
+      const { sentences, progress } = getTranscriptData();
       currentSentences = sentences;
-      const hasAny = sentences.length > 0;
-      copyBtn.disabled = !hasAny;
-      srtBtn.disabled = !hasAny;
-      txtBtn.disabled = !hasAny;
+      updateButtons(sentences, progress);
 
       if (sentences !== renderedRef || sentences.length !== renderedLen) {
         renderedRef = sentences;
@@ -247,7 +289,7 @@
       if (isPageActive) syncList();
     };
 
-    return { page, refresh, setActive, isListening: () => Boolean(boundVideo) };
+    return { page, refresh, setActive };
   }
 
   const api = { build, formatRowState };

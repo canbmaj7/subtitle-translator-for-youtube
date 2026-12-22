@@ -211,6 +211,10 @@
     "message": "ترجمة الفيديو باللغة المستهدفة بالفعل، لا يوجد شيء لترجمته.",
     "description": "Panel note"
   },
+  "noteNoCaptions": {
+    "message": "لا يحتوي هذا الفيديو على ترجمة، لذا لا يوجد شيء لترجمته.",
+    "description": "Panel note"
+  },
   "toastTranslationOn": {
     "message": "تم تفعيل الترجمة",
     "description": "Toast when translation is enabled"
@@ -238,10 +242,6 @@
   "navAppearance": {
     "message": "المظهر",
     "description": "Appearance subpage row"
-  },
-  "navAdvanced": {
-    "message": "إعدادات متقدمة",
-    "description": "Advanced subpage row"
   },
   "rowBgOpacity": {
     "message": "عتامة الخلفية",
@@ -290,6 +290,10 @@
   "transcriptNoMatch": {
     "message": "لم يتم العثور على أسطر مطابقة.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnTranslateAll": {
+    "message": "ترجمة الكل",
+    "description": "Translate entire transcript button"
   },
   "btnCopy": {
     "message": "نسخ",
@@ -450,10 +454,6 @@
   "issueUnknown": {
     "message": "حدث خطأ غير متوقع في الترجمة.",
     "description": "Error message for unknown code"
-  },
-  "rowVersion": {
-    "message": "الإصدار",
-    "description": "Version label in advanced page"
   },
   "rowRepoPrivacy": {
     "message": "الرمز المصدري والخصوصية",

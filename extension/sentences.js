@@ -28,7 +28,7 @@
         const total = words.reduce((a, w) => a + w.length + 1, 0);
         let acc = 0;
         for (const w of words) {
-          tokens.push({ t: w, s: start + Math.round(((evEnd - start) * acc) / total), evEnd });
+          tokens.push({ t: w, s: start + Math.round(((evEnd - start) * acc) / total), evEnd, line: true });
           acc += w.length + 1;
         }
       }
@@ -37,7 +37,11 @@
     for (let i = 0; i < tokens.length; i++) {
       const k = tokens[i];
       const nextStart = i + 1 < tokens.length ? tokens[i + 1].s : Infinity;
-      k.e = Math.min(nextStart, k.evEnd, k.s + Math.max(700, k.t.length * 100));
+      // Satır düzeyinde altyazıda kelime zamanları tahminidir: satır içinde sessizlik varsayma,
+      // yoksa ekranda uzun kalan kısa satırlar cümle ortasından bölünür
+      k.e = k.line
+        ? Math.min(nextStart, k.evEnd)
+        : Math.min(nextStart, k.evEnd, k.s + Math.max(700, k.t.length * 100));
       if (k.e <= k.s) {
         k.e = nextStart > k.s ? Math.min(nextStart, k.s + 300) : k.s + 300;
       }

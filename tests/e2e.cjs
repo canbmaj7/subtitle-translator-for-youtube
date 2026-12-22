@@ -31,7 +31,9 @@ const EVENTS = [
   { tStartMs: 3000, dDurationMs: 3000, segs: [{ utf8: 'A component is just a JavaScript function.' }] },
   { tStartMs: 6000, dDurationMs: 3000, segs: [{ utf8: 'State changes update the screen.' }] },
 ];
-const PAGE = `<!doctype html><html><head><title>Test Video Title - YouTube</title></head><body>
+// 60 dakikalık video: ilk parça dışındakiler 10 dk'lık çeviri penceresinin dışında kalır
+const LONG_EVENTS = Array.from({ length: 60 }, (_, i) => ({ tStartMs: i * 60000, dDurationMs: 5000, segs: [{ utf8: `Long sentence number ${i}.` }] }));
+const PAGE = `<!doctype html><html><head><title>Test Video Title - YouTube</title><meta property="og:url" content="https://www.youtube.com/watch?v=previousvid"><meta property="og:description" content="Stale description"></head><body>
 <h1 class="ytd-watch-metadata"><yt-formatted-string>Test Video Title</yt-formatted-string></h1>
 <ytd-video-owner-renderer><div id="channel-name"><a>Test Channel</a></div></ytd-video-owner-renderer>
 <div id="movie_player" style="position:relative;width:640px;height:360px;background:#000">
@@ -42,7 +44,9 @@ const PAGE = `<!doctype html><html><head><title>Test Video Title - YouTube</titl
   window.__t = 1;
   const v = document.querySelector('video');
   Object.defineProperty(v, 'currentTime', { get: () => window.__t, set: (x) => { window.__t = x; }, configurable: true });
-  fetch('/api/timedtext?v=vid12345678&lang=en&fmt=json3').then((r) => r.text());
+  const vid = new URLSearchParams(location.search).get('v');
+  document.getElementById('movie_player').getPlayerResponse = () => ({ videoDetails: { videoId: vid, title: 'Test Video Title', author: 'Test Channel', shortDescription: 'Player description' } });
+  if (!vid.startsWith('vidnone')) fetch('/api/timedtext?v=' + vid + '&lang=en&fmt=json3').then((r) => r.text());
 </script></body></html>`;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -65,11 +69,12 @@ async function launch(profile) {
 async function routes(ctx, counters, geminiHandler) {
   await ctx.route('https://www.youtube.com/**', (route) => {
     const url = route.request().url();
-    if (url.includes('/api/timedtext')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ events: EVENTS }) });
+    if (url.includes('/api/timedtext')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ events: url.includes('vidlong') ? LONG_EVENTS : EVENTS }) });
     return route.fulfill({ contentType: 'text/html', body: PAGE });
   });
   await ctx.route('https://translate.googleapis.com/**', async (route) => {
     counters.google++;
+    (counters.tls = counters.tls || []).push(new URL(route.request().url()).searchParams.get('tl'));
     if (counters.googleMode === 'fail') return route.fulfill({ status: 500, body: 'boom' });
     if (counters.googleMode === 'slow') await wait(2500);
     const q = new URLSearchParams(route.request().postData() || '').get('q') || '';
@@ -99,7 +104,7 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ytr-e2e-'));
   let passed = 0;
-  const total = 10;
+  const total = 14;
   try {
     // ---- Senaryo A: anahtarsız (Google), tıklama davranışı, ipucu, önbellek ----
     {
@@ -169,6 +174,7 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
       const g = c.geminiBodies[0];
       const sys = g.body.systemInstruction.parts[0].text;
       assert.ok(sys.includes('Test Video Title') && sys.includes('Test Channel'), 'başlık ve kanal istemde olmalı');
+      assert.ok(sys.includes('Player description') && !sys.includes('Stale description'), 'açıklama oynatıcıdan gelmeli, bayat sayfa etiketinden değil');
       const user = JSON.parse(g.body.contents[0].parts[0].text);
       assert.ok(Array.isArray(user.lines) && user.lines.length === 3, 'lines tüm cümleleri içermeli');
       assert.equal(c.google, 0, 'Gemini çalışırken Google çağrılmamalı');
@@ -209,7 +215,7 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
       await sw.evaluate(() => chrome.storage.sync.set({ target: 'tr', enabled: true, engine: 'google' }));
       const page = await ctx.newPage();
       await page.goto('https://www.youtube.com/watch?v=vid12345678');
-      await until(() => page.evaluate(() => { const r = document.querySelector('.ytr-retry-btn'); return r && !r.hidden; }), 40000, 'Retry düğmesi (3 hata sonrası)');
+      await until(() => page.evaluate(() => { const r = document.querySelector('.ytr-retry-btn'); return r && !r.hidden; }), 70000, 'Retry düğmesi (3 hata sonrası)');
       c.googleMode = 'ok';
       await page.evaluate(() => document.querySelector('.ytr-retry-btn').click());
       await until(() => overlayText(page).then((t) => t.includes('TR:React lets you build')), 15000, 'Retry sonrası çeviri');
@@ -240,6 +246,62 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
       await ctx.close();
     }
 
+    // ---- Senaryo F: kanal dili, reklam, tümünü çevir, altyazısız video ----
+    {
+      const { ctx, sw } = await launch(path.join(tmp, 'f'));
+      const c = { google: 0, gemini: 0, geminiBodies: [] };
+      await routes(ctx, c);
+      await sw.evaluate(() => chrome.storage.local.set({ channelLang: { 'Test Channel': 'de' }, hintSeen: true }));
+      await sw.evaluate(() => chrome.storage.sync.set({ target: 'tr', enabled: true, engine: 'auto' }));
+      const page = await ctx.newPage();
+      const btnLang = () => page.evaluate(() => document.querySelector('.ytr-btn text').textContent);
+      const shown = (s) => overlayText(page).then((t) => t.includes(s));
+      await page.goto('https://www.youtube.com/watch?v=vid12345678');
+
+      // 11) Kanal dili düğmede görünür; genel dille aynı dil seçilince de uygulanır ve kanala yazılır
+      await until(() => shown('TR:React'), 15000, 'kanal diliyle çeviri');
+      assert.equal(c.tls[0], 'de');
+      await until(async () => (await btnLang()) === 'DE', 5000, 'düğme DE');
+      await page.locator('.ytr-btn').click({ button: 'right' });
+      await page.evaluate(() => [...document.querySelectorAll('.ytr-lang-list .ytr-row')].find((r) => /Turkish/.test(r.textContent)).click());
+      await until(() => c.tls.includes('tr'), 8000, 'Türkçe istek');
+      await until(async () => (await btnLang()) === 'TR', 3000, 'düğme TR');
+      await until(async () => (await sw.evaluate(() => chrome.storage.local.get('channelLang'))).channelLang['Test Channel'] === 'tr', 3000, 'kanal kaydı');
+      passed++;
+
+      // 12) Reklam sırasında katman boş, bitince geri gelir
+      await until(() => shown('TR:React'), 8000, 'çeviri');
+      await page.evaluate(() => document.getElementById('movie_player').classList.add('ad-showing'));
+      await until(() => overlayText(page).then((t) => t === ''), 3000, 'reklamda katman boş');
+      await page.evaluate(() => document.getElementById('movie_player').classList.remove('ad-showing'));
+      await until(() => shown('TR:React'), 3000, 'reklam sonrası katman');
+      passed++;
+
+      // 13) Uzun videoda yalnız pencere çevrilir; "Tümünü çevir" kalanı tamamlar
+      await page.goto('https://www.youtube.com/watch?v=vidlong1234');
+      await until(() => shown('TR:Long sentence'), 15000, 'uzun video');
+      await wait(1000);
+      const left = () => page.evaluate(() => document.querySelectorAll('.ytr-trans-pending').length);
+      await page.locator('.ytr-btn').click({ button: 'right' });
+      await page.evaluate(() => document.querySelector('[data-subpage="transcript"]').click());
+      assert.ok(await left() > 0, 'pencere dışı cümleler çevrilmemiş olmalı');
+      await page.locator('.ytr-translate-all-btn').click();
+      await until(async () => (await left()) === 0, 10000, 'tüm cümleler');
+      assert.equal(await page.locator('.ytr-translate-all-btn').isHidden(), true);
+      if (process.env.E2E_SHOTS) {
+        await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'transcript.png') });
+        await page.keyboard.press('Escape');
+        await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'panel.png') });
+      }
+      passed++;
+
+      // 14) Altyazısız videoda panel notu
+      await page.goto('https://www.youtube.com/watch?v=vidnone1234');
+      await until(() => page.evaluate(() => { const n = document.querySelector('.ytr-note'); return n && !n.hidden && /no captions/.test(n.textContent); }), 12000, 'altyazı yok notu');
+      passed++;
+      await ctx.close();
+    }
+
     console.log(`${passed}/${total} uçtan uca test geçti`);
     if (passed !== total) process.exitCode = 1;
   } catch (e) {
@@ -247,5 +309,6 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
     process.exitCode = 1;
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
+    process.exit(process.exitCode || 0); // hatada açık kalan tarayıcı süreci asmasın
   }
 })();

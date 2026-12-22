@@ -29,7 +29,7 @@ function fakeStore() {
 
 (async () => {
   let passed = 0;
-  const total = 13;
+  const total = 14;
   const L = ['Hello world', 'How are you'];
 
   // 1) Yaz-oku gidiş dönüş ve VERSION 2
@@ -287,6 +287,15 @@ function fakeStore() {
     const rNew = await wrapped(['test']);
     assert.equal(rNew.cached, undefined);
     assert.equal(calls, 2, 'variant değiştiğinde önbellek isabet etmemeli');
+    passed++;
+  }
+
+  { // Açıkça seçilen motor başka motorun kaydını kullanmaz
+    const e = { res: ['a'], engine: 'Groq' };
+    assert.equal(usable(e, ['x'], true, 'groq'), true);
+    assert.equal(usable(e, ['x'], true, 'gemini'), false);
+    assert.equal(usable(e, ['x'], true, 'auto'), true);
+    assert.equal(usable({ res: ['a'], engine: 'Google' }, ['x'], true, 'auto'), false);
     passed++;
   }
 

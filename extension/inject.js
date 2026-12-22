@@ -2,8 +2,29 @@
 (() => {
   const TAG = 'yt-tr-ext';
   const isTT = (u) => typeof u === 'string' && u.includes('/api/timedtext');
+  const readMeta = (v) => {
+    if (!v) return null;
+    try {
+      const p = document.getElementById('movie_player');
+      const pr = p && p.getPlayerResponse && p.getPlayerResponse();
+      const vd = pr && pr.videoDetails;
+      if (!vd || !vd.videoId || vd.videoId !== v) return null;
+      return {
+        videoId: vd.videoId,
+        title: typeof vd.title === 'string' ? vd.title : '',
+        channel: typeof vd.author === 'string' ? vd.author : '',
+        description: typeof vd.shortDescription === 'string' ? vd.shortDescription.slice(0, 400) : '',
+      };
+    } catch (_) {
+      return null;
+    }
+  };
   const report = (u, body) => {
-    try { window.postMessage({ source: TAG, type: 'timedtext', url: new URL(u, location.href).href, body: body || null }, '*'); } catch (_) {}
+    try {
+      const parsed = new URL(u, location.href);
+      const meta = readMeta(parsed.searchParams.get('v'));
+      window.postMessage({ source: TAG, type: 'timedtext', url: parsed.href, body: body || null, meta }, '*');
+    } catch (_) {}
   };
 
   const origFetch = window.fetch;

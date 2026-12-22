@@ -56,23 +56,29 @@
     return PREFIX + hash(String(sl) + '|' + String(tl) + '|' + v + '|' + lines.join('\u0001'));
   }
 
-  // Google ile çevrilmiş kayıt, yapay zekâ motoru kullanılabilecekken kullanılmaz (kalite)
-  function usable(entry, lines, wantAI) {
+  // Google ile çevrilmiş kayıt, yapay zekâ motoru kullanılabilecekken kullanılmaz (kalite).
+  // Kullanıcı açıkça gemini/groq/custom seçtiyse başka motorun kaydı kullanılmaz.
+  function usable(entry, lines, wantAI, enginePref) {
     if (!entry || !Array.isArray(entry.res) || entry.res.length !== lines.length) return false;
     if (entry.res.some((x) => typeof x !== 'string')) return false;
-    return !(entry.engine === 'Google' && wantAI);
+    const pref = typeof enginePref === 'string' ? enginePref.toLowerCase() : '';
+    const eng = typeof entry.engine === 'string' ? entry.engine.toLowerCase() : '';
+    if (pref === 'gemini' || pref === 'groq' || pref === 'custom') {
+      return eng === pref;
+    }
+    return !(eng === 'google' && wantAI);
   }
 
   // store: { get(keys) -> Promise<obj>, set(obj) -> Promise, remove(keys) -> Promise }
   function createCache(store, maxEntries = MAX_ENTRIES) {
     let queue = Promise.resolve(); // dizin okuma-değiştirme-yazma sırası
 
-    async function get(lines, sl, tl, wantAI, variant = '') {
+    async function get(lines, sl, tl, wantAI, variant = '', enginePref = '') {
       if (!lines || !lines.length) return null;
       const key = keyFor(lines, sl, tl, variant);
       const data = await store.get(key);
       const entry = data && data[key];
-      if (!usable(entry, lines, wantAI)) return null;
+      if (!usable(entry, lines, wantAI, enginePref)) return null;
       return { res: entry.res.slice(), engine: entry.engine };
     }
 
@@ -131,8 +137,9 @@
             chrome.storage.sync.get({ engine: 'auto' }),
             chrome.storage.local.get({ keyStatus: {} }),
           ]);
-          wantAI = wantsAI(String(sy.engine || 'auto').toLowerCase(), lo.keyStatus);
-          const hit = await c.get(lines, sl, tl, wantAI, variant);
+          const enginePref = String(sy.engine || 'auto').toLowerCase();
+          wantAI = wantsAI(enginePref, lo.keyStatus);
+          const hit = await c.get(lines, sl, tl, wantAI, variant, enginePref);
           if (hit) return { ok: true, res: hit.res, engine: hit.engine, cached: true };
         } catch (_) { /* önbellek bozuksa normal çeviriye düş */ }
       }

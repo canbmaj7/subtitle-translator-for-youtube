@@ -211,6 +211,10 @@
     "message": "The video's captions are already in the target language, so there is nothing to translate.",
     "description": "Panel note"
   },
+  "noteNoCaptions": {
+    "message": "This video has no captions, so there is nothing to translate.",
+    "description": "Panel note"
+  },
   "toastTranslationOn": {
     "message": "Translation on",
     "description": "Toast when translation is enabled"
@@ -238,10 +242,6 @@
   "navAppearance": {
     "message": "Appearance",
     "description": "Appearance subpage row"
-  },
-  "navAdvanced": {
-    "message": "Advanced",
-    "description": "Advanced subpage row"
   },
   "rowBgOpacity": {
     "message": "Background opacity",
@@ -290,6 +290,10 @@
   "transcriptNoMatch": {
     "message": "No matching lines found.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnTranslateAll": {
+    "message": "Translate all",
+    "description": "Translate entire transcript button"
   },
   "btnCopy": {
     "message": "Copy",
@@ -450,10 +454,6 @@
   "issueUnknown": {
     "message": "An unexpected translation error occurred.",
     "description": "Error message for unknown code"
-  },
-  "rowVersion": {
-    "message": "Version",
-    "description": "Version label in advanced page"
   },
   "rowRepoPrivacy": {
     "message": "Source code & privacy",

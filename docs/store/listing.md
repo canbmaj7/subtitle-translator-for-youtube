@@ -1,6 +1,6 @@
 # Store Listing (Chrome Web Store / Edge Add-ons / Firefox AMO)
 
-**Status (2026-11-11):** Firefox 0.6.0 approved and live; Edge 0.6.0 submitted (in review, 0.5.1 still live).
+**Status (2026-11-11):** Firefox 0.6.0 approved and live; Edge 0.6.0 submitted (in review, 0.5.1 still live). v0.7.0 is prepared in the repository, not submitted yet.
 
 ## Name
 - en: Subtitle Translator for YouTube
@@ -16,13 +16,13 @@ Watch any YouTube video in your own language, even when YouTube's auto-translate
 • Translates YouTube's original or auto-generated captions into 30+ languages
 • Merges caption fragments into whole sentences first, keeping natural phrasing and context
 • Control it right from the player: left-click the button next to CC to toggle translation (or press Alt+Shift+T), right-click / Shift+click to open settings
-• YouTube gear-style settings menu with dedicated sub-pages: Language, Translation engine, Transcript, Appearance, and Advanced
+• YouTube gear-style settings menu with dedicated sub-pages: Language, Translation engine, Transcript, and Appearance
 • Multi-engine support: Auto, Google Translate, Google Gemini (Fast / Balanced / Best), Groq, and any OpenAI-compatible endpoint you provide. When a specific engine is chosen, there is no silent fallback on failure
 • AI-aware translation: with a Gemini, Groq or custom key, the AI first summarizes the video (topic, domain, key terms) and uses it, plus your own glossary, to keep terminology consistent
 • Remembers the language you choose per channel
 • Interface available in English, Turkish, German, Spanish, French, Brazilian Portuguese, Russian and Arabic
 • Automatic API key validation in the popup with live status badges (Valid, Invalid, Quota exceeded, Network error)
-• Built-in Transcript viewer: search captions, click to seek video playback, copy to clipboard, or download as .srt / .txt with zero extra network requests
+• Built-in Transcript viewer: search captions, click to seek video playback, copy to clipboard, translate the whole video with one click, or download as .srt / .txt
 • Fully customizable appearance: font size slider (60%–200%), background opacity (0%–100%), text color presets (white, yellow, green, cyan), and original line position
 • Resilient translation pipeline: automatic retries, playback head prioritization, and optional "wait for translation" mode
 • Zero accounts, zero tracking, no remote server: your settings and API keys stay securely in your browser
@@ -45,6 +45,18 @@ Translate the captions of the YouTube video being watched into the user's chosen
 ## Promotional Assets
 - Screenshots (1280×800): minimum 1, up to 5 (`docs/store/assets/edge-*.png`)
 - Small promo tile (440×280): `docs/store/assets/edge-promo-440x280.png`; large promo tile (1400×560, optional)
+
+## What Changed in 0.7.0 (Release Notes)
+- Fixed Groq translation: the previous Groq model was retired; the extension now uses current models with an automatic fallback.
+- New "Translate all" button in the Transcript page: translates the whole video, so downloaded `.srt` / `.txt` files are complete. With "Show original text" on, exports contain both languages.
+- Short caption lines that stay on screen for a long time are no longer cut in the middle of a sentence.
+- Language per channel fixed: the player button, panel and popup show the language actually in use, and picking a language always takes effect.
+- Changing the engine, Gemini quality or glossary re-translates the current video right away.
+- Translation starts faster with AI engines (the video summary no longer delays the first lines).
+- More reliable: retries wait for rate limits to clear, and a mismatched AI response is split and retried instead of failing.
+- Subtitles are hidden during ads, no requests are sent while translation is off, and "Wait for translation" no longer leaves the video paused.
+- Videos without captions now show a note in the panel.
+- Simpler panel: the Advanced page is replaced by a one-line footer.
 
 ## What Changed in 0.6.0 (Release Notes)
 - Context-aware AI translation: with a Gemini, Groq or custom key, a one-time video summary (topic, domain, key terms), the title, channel and nearby sentences help the AI pick the right terminology.

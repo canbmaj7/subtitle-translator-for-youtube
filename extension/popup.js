@@ -156,13 +156,52 @@
     }
   }
 
+  let activeTabId = null;
+  let tabTarget = '';
+  let userPickedTarget = false;
+  let sizeWriteTimer = 0;
+  let lastSavedSize = 100;
+
+  function queryActiveTab(cb) {
+    if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.tabs.query) return cb(null);
+    try {
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        void chrome.runtime.lastError;
+        const tab = Array.isArray(tabs) && tabs[0] ? tabs[0] : null;
+        cb(tab && typeof tab.id === 'number' ? tab.id : null);
+      });
+    } catch (_) { cb(null); }
+  }
+
+  function writeSizeNow(val) {
+    if (sizeWriteTimer) { clearTimeout(sizeWriteTimer); sizeWriteTimer = 0; }
+    lastSavedSize = val;
+    chrome.storage.sync.set({ size: val });
+  }
+
   chrome.storage.sync.get(syncDefaults, (s) => {
     elEnabled.checked = !!s.enabled; elOrig.checked = !!s.showOriginal; elWait.checked = !!s.waitForTranslation;
-    const sz = s.size != null ? s.size : 100; elSize.value = sz; elSizeVal.textContent = sz + '%';
-    if (s.target) selTarget.value = s.target;
+    const sz = s.size != null ? Number(s.size) : 100;
+    lastSavedSize = sz; elSize.value = sz; elSizeVal.textContent = sz + '%';
+    if (s.target && !tabTarget && !userPickedTarget) selTarget.value = s.target;
     currentEnginePref = String(s.engine || 'auto').toLowerCase();
     currentGeminiModel = normalizeGeminiModel(s.geminiModel);
     renderAll();
+  });
+
+  // Etkin YouTube sekmesinin geçerli hedef dilini (kanal tercihi dahil) sorgula
+  queryActiveTab((tabId) => {
+    activeTabId = tabId;
+    if (tabId == null || !chrome.tabs || !chrome.tabs.sendMessage) return;
+    try {
+      chrome.tabs.sendMessage(tabId, { type: 'ytr:getTarget' }, (resp) => {
+        void chrome.runtime.lastError;
+        if (resp && typeof resp.target === 'string' && allLangs.includes(resp.target) && !userPickedTarget) {
+          tabTarget = resp.target;
+          selTarget.value = resp.target;
+        }
+      });
+    } catch (_) {}
   });
 
   chrome.storage.local.get(localState, (s) => {
@@ -182,8 +221,35 @@
   elEnabled.addEventListener('change', () => chrome.storage.sync.set({ enabled: elEnabled.checked }));
   elOrig.addEventListener('change', () => chrome.storage.sync.set({ showOriginal: elOrig.checked }));
   elWait.addEventListener('change', () => chrome.storage.sync.set({ waitForTranslation: elWait.checked }));
-  elSize.addEventListener('input', () => { elSizeVal.textContent = elSize.value + '%'; chrome.storage.sync.set({ size: Number(elSize.value) }); });
-  selTarget.addEventListener('change', () => chrome.storage.sync.set({ target: selTarget.value }));
+  elSize.addEventListener('input', () => {
+    const val = Number(elSize.value);
+    elSizeVal.textContent = val + '%';
+    if (sizeWriteTimer) clearTimeout(sizeWriteTimer);
+    sizeWriteTimer = setTimeout(() => { sizeWriteTimer = 0; writeSizeNow(Number(elSize.value)); }, 250);
+  });
+  elSize.addEventListener('change', () => {
+    const val = Number(elSize.value);
+    elSizeVal.textContent = val + '%';
+    if (sizeWriteTimer || val !== lastSavedSize) writeSizeNow(val);
+  });
+  selTarget.addEventListener('change', () => {
+    const target = selTarget.value;
+    userPickedTarget = true;
+    tabTarget = target;
+    chrome.storage.sync.set({ target }, () => {
+      void chrome.runtime.lastError;
+      const sendPick = (tabId) => {
+        if (tabId == null || !chrome.tabs || !chrome.tabs.sendMessage) return;
+        try {
+          chrome.tabs.sendMessage(tabId, { type: 'ytr:pickTarget', target }, () => {
+            void chrome.runtime.lastError;
+          });
+        } catch (_) {}
+      };
+      if (activeTabId != null) sendPick(activeTabId);
+      else queryActiveTab((id) => { activeTabId = id; sendPick(id); });
+    });
+  });
 
   engineRadios.forEach((radio) => {
     radio.addEventListener('change', () => {
@@ -326,8 +392,9 @@
       if (changes.showOriginal) elOrig.checked = !!changes.showOriginal.newValue;
       if (changes.waitForTranslation) elWait.checked = !!changes.waitForTranslation.newValue;
       if (changes.size) {
-        const val = changes.size.newValue != null ? changes.size.newValue : 100;
-        elSize.value = val; elSizeVal.textContent = val + '%';
+        const val = changes.size.newValue != null ? Number(changes.size.newValue) : 100;
+        lastSavedSize = val;
+        if (!sizeWriteTimer) { elSize.value = val; elSizeVal.textContent = val + '%'; }
       }
       if (changes.target && changes.target.newValue) selTarget.value = changes.target.newValue;
       if (changes.engine) { currentEnginePref = String(changes.engine.newValue || 'auto').toLowerCase(); renderAll(); }

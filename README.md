@@ -20,13 +20,14 @@ Translates YouTube captions into your preferred language and overlays them seaml
     - Click any sentence to jump the video to that timestamp.
     - One-click copy all text to clipboard.
     - Download full transcript as `.srt` or `.txt` (with timestamps).
-    - **Zero extra translation requests:** Uses caption data already loaded in the player.
+    - **Translate all:** Long videos are translated around the playback position to save quota; one click translates the rest, so exports are complete.
+    - Exports include the original text too when "Show original text" is on.
   - **Appearance:** Real-time subtitle styling customization:
     - Adjustable font size (60% to 200%).
     - Background box opacity (0% to 100%).
     - Text color presets (White, Yellow, Green, Cyan).
     - Original subtitle position (placed above or below translated text).
-  - **Advanced:** Quick view of the installed extension version and repository links.
+  - **Footer:** Installed version, keyboard shortcut and repository link.
 
 ### Translation & AI Engines
 - **Works out of the box:** Default Google Translate endpoint requires no API keys or setup.
@@ -36,14 +37,14 @@ Translates YouTube captions into your preferred language and overlays them seaml
 - **Context-aware translation (AI engines only):** Video title, channel name, a short description excerpt and neighbouring sentences are passed to Gemini/Groq to pick domain terminology and fix speech-recognition errors; never sent to Google Translate.
 - **Gemini quality tiers:** Choose Fast, Balanced or Best for Gemini; if a model is unavailable or out of quota, the next one in the tier is tried.
 - **Custom OpenAI-compatible provider:** Point the extension at any HTTPS `/chat/completions` endpoint (your own model server, a gateway, etc.). Chrome/Edge/Firefox ask you to grant access to that one address; nothing else is contacted.
-- **Video summary (AI engines only):** Once per video, the AI writes a short summary (topic, domain, tone, key terms) from the title, channel, description and first sentences, and every translation request carries it so terminology stays consistent. The summary is cached on your device.
+- **Video summary (AI engines only):** Once per video, the AI writes a short summary (topic, domain, tone, key terms) from the title, channel, description and first sentences, and later translation requests carry it so terminology stays consistent. It runs in the background and never delays the first translated lines. The summary is cached on your device.
 - **Glossary:** Add your own rules in the popup (`framework` keeps a term untranslated, `framework = Framework` forces a specific translation). Rules apply to AI engines.
 - **Language per channel:** The target language you pick for a channel is remembered and applied automatically to that channel's other videos.
 - **Automatic key validation:** When you paste an API key into the popup, it is immediately tested against the provider's API. Live status badges indicate `Valid`, `Invalid`, `Quota exceeded`, or `Network error`.
 
 ### Performance & Subtitle Engine
 - **Sentence merging:** Caption fragments are reconstructed into complete, grammatically sound sentences based on punctuation and pauses before translation, avoiding choppy word-by-word outputs. Song lyrics (`♪` lines) and unpunctuated speech are split at sensible boundaries.
-- **Resilient translation pipeline:** Batched requests with a shared Google rate limiter (queue, binary splitting on line-count mismatch, cooldown on HTTP 429/5xx), timeout protection, automatic 3-step retries with exponential backoff, and localized translation around the playback head (−1 min / +10 min) to conserve API quotas on long videos.
+- **Resilient translation pipeline:** Batched requests with a shared Google rate limiter (queue, binary splitting on line-count mismatch, cooldown on HTTP 429/5xx), timeout protection, automatic 3-step retries that respect rate-limit cooldowns, automatic splitting when an AI response does not match the line count, and localized translation around the playback head (−1 min / +10 min) to conserve API quotas on long videos.
 - **Smart idle / sleep mode:** Automatically sleeps when YouTube's native auto-translation is active or when the video's captions are already in the target language.
 - **Comprehensive language support:** Over 30 target languages, with full Right-to-Left (Arabic, Hebrew, Persian) and CJK (Chinese, Japanese, Korean) layout, typography, and punctuation handling. Default target language matches your browser's UI language. The extension's own interface is available in English, Turkish, German, Spanish, French, Brazilian Portuguese, Russian and Arabic.
 - **Privacy by design:** No server, no user accounts, no analytics, no tracking. API keys remain strictly local in `chrome.storage.local` ([PRIVACY.md](PRIVACY.md)).
@@ -102,6 +103,7 @@ node tests/transcript.test.cjs  # Transcript parsing, timestamping, SRT/TXT expo
 node tests/ui.test.cjs          # UI state, badge mapping, appearance clamping, and i18n keys
 node tests/scheduler.test.cjs   # Chunking and neighbouring-sentence context
 node tests/cache.test.cjs       # Translation cache: keys, LRU eviction, engine quality rules
+node tests/wait.test.cjs        # Wait-for-translation pause/resume rules
 node tests/e2e.cjs              # Real extension in a mock YouTube page (needs Playwright + Chromium)
 node scripts/canary.cjs         # Live YouTube contract check (DOM markers, timedtext, extension button)
 node scripts/check-store.cjs    # Manifest, icons, permissions, secrets, and store hygiene

@@ -16,6 +16,7 @@
     gen,
     getGen,
     getPlayheadMs,
+    isPaused,
     send,
     onChunkDone,
     onProgress,
@@ -61,8 +62,9 @@
     });
 
     let stopped = false;
+    let allMode = false;
     let runningWorkers = 0;
-    const sleepTimers = new Set();
+    const sleepers = new Set();
 
     const isStale = () => stopped || (getGen && getGen() !== gen);
 
@@ -73,14 +75,19 @@
       const failed = chunks.filter((c) => c.failed).length;
       const inFlight = chunks.some((c) => c.inFlight);
 
-      const t = getPlayheadMs ? getPlayheadMs() : 0;
-      const wStart = t - BEHIND_MS;
-      const wEnd = t + LOOKAHEAD_MS;
-      const hasPendingInWindow = chunks.some(
-        (c) => !c.done && !c.failed && c.e >= wStart && c.s <= wEnd
-      );
-      const active = inFlight || hasPendingInWindow;
-      return { total, done, failed, active };
+      let hasPending;
+      if (allMode) {
+        hasPending = chunks.some((c) => !c.done && !c.failed);
+      } else {
+        const t = getPlayheadMs ? getPlayheadMs() : 0;
+        const wStart = t - BEHIND_MS;
+        const wEnd = t + LOOKAHEAD_MS;
+        hasPending = chunks.some(
+          (c) => !c.done && !c.failed && c.e >= wStart && c.s <= wEnd
+        );
+      }
+      const active = inFlight || hasPending;
+      return { total, done, failed, active, all: allMode };
     };
 
     const notifyProgress = () => {
@@ -98,8 +105,8 @@
       for (const c of chunks) {
         if (c.done || c.failed || c.inFlight) continue;
         if (c.retryAt > now) continue;
-        // [c.s, c.e] ile [wStart, wEnd] kesişimi: c.e >= wStart && c.s <= wEnd
-        if (c.e < wStart || c.s > wEnd) continue;
+        // allMode değilse [c.s, c.e] ile [wStart, wEnd] kesişimi şart
+        if (!allMode && (c.e < wStart || c.s > wEnd)) continue;
 
         // Oynatma konumuna uzaklık
         const d = playhead < c.s ? c.s - playhead : (playhead > c.e ? playhead - c.e : 0);
@@ -113,12 +120,23 @@
     };
 
     const sleep = (ms) => new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        sleepTimers.delete(timer);
-        resolve();
-      }, ms);
-      sleepTimers.add(timer);
+      const entry = {
+        timer: setTimeout(() => {
+          sleepers.delete(entry);
+          resolve();
+        }, ms),
+        resolve,
+      };
+      sleepers.add(entry);
     });
+
+    const wakeWorkers = () => {
+      for (const entry of Array.from(sleepers)) {
+        clearTimeout(entry.timer);
+        sleepers.delete(entry);
+        entry.resolve();
+      }
+    };
 
     const runWorker = async () => {
       runningWorkers++;
@@ -126,7 +144,8 @@
         while (!isStale()) {
           const now = Date.now();
           const playhead = getPlayheadMs ? getPlayheadMs() : 0;
-          const chunk = pickNext(now, playhead);
+          // Çeviri kapalıyken yeni istek gönderme (kota harcanmasın), açılınca kaldığı yerden sürer
+          const chunk = isPaused && isPaused() ? null : pickNext(now, playhead);
 
           if (chunk) {
             notifyProgress();
@@ -151,10 +170,14 @@
               }
             } else {
               chunk.fails++;
-              if (chunk.fails >= MAX_FAILS) {
+              const ra = (res && typeof res.retryAfterMs === 'number' && Number.isFinite(res.retryAfterMs))
+                ? res.retryAfterMs
+                : 0;
+              if (ra > 120000 || chunk.fails >= MAX_FAILS) {
                 chunk.failed = true;
               } else {
-                const delay = RETRY_DELAYS[chunk.fails - 1] || 30000;
+                const baseDelay = RETRY_DELAYS[chunk.fails - 1] || 30000;
+                const delay = ra > 0 ? Math.max(baseDelay, ra + 250) : baseDelay;
                 chunk.retryAt = Date.now() + delay;
               }
               notifyProgress();
@@ -174,6 +197,7 @@
 
     const ensureWorkers = () => {
       if (isStale() || !chunks.length) return; // boş listede işçi hemen biter, döngü sonsuza gider
+      wakeWorkers();
       while (runningWorkers < WORKER_COUNT) {
         runWorker();
       }
@@ -195,10 +219,23 @@
       }
     };
 
+    const translateAll = () => {
+      allMode = true;
+      for (const c of chunks) {
+        if (c.failed) {
+          c.failed = false;
+          c.fails = 0;
+          c.retryAt = 0;
+        }
+      }
+      notifyProgress();
+      ensureWorkers();
+    };
+
     const stop = () => {
       stopped = true;
-      for (const t of sleepTimers) clearTimeout(t);
-      sleepTimers.clear();
+      for (const entry of sleepers) clearTimeout(entry.timer);
+      sleepers.clear();
       for (const c of chunks) {
         if (c.inFlight) c.inFlight = false;
       }
@@ -210,6 +247,7 @@
 
     return {
       retryFailed,
+      translateAll,
       stop,
       getProgress: computeProgress,
       notifyProgress,

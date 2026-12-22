@@ -53,16 +53,21 @@
       }
     };
 
+    const playVideo = (v) => {
+      if (v && v.paused) {
+        wePlayed = true;
+        const p = v.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    };
+
     const resume = () => {
       clearTimeout(timer);
       timer = 0;
       if (!autoPaused) return;
       autoPaused = false;
       const v = getVideo ? getVideo() : null;
-      if (v && v.paused) {
-        wePlayed = true;
-        v.play().catch(() => {});
-      }
+      playVideo(v);
       notify(false);
     };
 
@@ -70,12 +75,20 @@
       const v = getVideo ? getVideo() : null;
       attach(v);
 
-      if (!isEnabled() || !cue || cue.tr) {
+      if (!isEnabled()) {
+        if (autoPaused) resume();
+        return { waiting: false };
+      }
+
+      if (!cue || cue.tr) {
         if (autoPaused && cue && cue.tr) resume();
         return { waiting: false };
       }
 
       if (autoPaused) return { waiting: true };
+
+      // Kullanıcı videoyu zaten duraklatmışsa otomatik beklemeye girme
+      if (v && v.paused) return { waiting: false };
 
       // Aynı cue için yalnızca bir kez duraklat
       if (pausedCue === cue) return { waiting: false };
@@ -86,8 +99,10 @@
       // Çeviri bekleniyor: duraklat
       autoPaused = true;
       pausedCue = cue;
-      wePaused = true;
-      if (v && !v.paused) v.pause();
+      if (v && !v.paused) {
+        wePaused = true;
+        v.pause();
+      }
 
       clearTimeout(timer);
       timer = setTimeout(resume, 10000);
@@ -101,13 +116,21 @@
       }
     };
 
-    const reset = () => {
+    const reset = (resumePlayback) => {
+      const wasAutoPaused = autoPaused;
       clearTimeout(timer);
       timer = 0;
       autoPaused = false;
-      wePaused = false;
-      wePlayed = false;
       pausedCue = null;
+      if (resumePlayback) {
+        if (wasAutoPaused) {
+          const v = getVideo ? getVideo() : null;
+          playVideo(v);
+        }
+      } else {
+        wePaused = false;
+        wePlayed = false;
+      }
       notify(false);
     };
 

@@ -94,17 +94,6 @@
     return false;
   }
 
-  // Metin veya çeviride arama (boş sorgu -> null, aksi halde eşleşen indisler)
-  function search(sentences, query, locale) {
-    const q = (query || '').trim();
-    if (!q) return null;
-    const hits = [];
-    (sentences || []).forEach((sn, i) => {
-      if (matchesQuery(sn, q, locale)) hits.push(i);
-    });
-    return hits;
-  }
-
   // Metin veya çeviride cümle filtreleme (eşleşen indeksleri döndürür)
   function filterSentences(sentences, query, locale) {
     const list = Array.isArray(sentences) ? sentences : [];
@@ -130,25 +119,6 @@
     return ans;
   }
 
-  // Merkez etrafında sınırlara yaslanan pencere aralığı
-  function windowRange(center, total, size) {
-    const tot = Math.max(0, total || 0);
-    const win = Math.min(tot, Math.max(0, size || 0));
-    if (win === 0) return { from: 0, to: 0 };
-    const c = Math.max(0, center || 0);
-    let from = c - Math.floor(win / 2);
-    if (from + win > tot) from = tot - win;
-    if (from < 0) from = 0;
-    return { from, to: from + win };
-  }
-
-  // İndirme dosya adı üretimi
-  function fileName(videoId, lang, ext) {
-    const clean = (s) => (s || '').replace(/[^A-Za-z0-9_-]/g, '_');
-    const vid = clean((videoId || '').trim()) || 'video';
-    return `subtitles-${vid}.${clean(lang)}.${(ext || '').replace(/^\./, '')}`;
-  }
-
   // Video başlığından güvenli indirme dosya adı türetir
   function safeFileName(title, lang, ext) {
     const raw = String(title || '').replace(/\s*-\s*YouTube\s*$/i, '').trim();
@@ -171,11 +141,8 @@
     toSrt,
     toTxt,
     stats,
-    search,
     filterSentences,
     activeIndex,
-    windowRange,
-    fileName,
     safeFileName,
   };
   Object.assign(ns, ns.transcript);

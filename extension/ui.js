@@ -92,9 +92,19 @@
     return b;
   }
 
+  function isHiddenWithin(node, root) {
+    for (let cur = node; cur && cur !== root; cur = cur.parentElement) {
+      if (cur.hidden || (cur.hasAttribute && cur.hasAttribute('hidden'))) return true;
+    }
+    return false;
+  }
+
   function getActiveMenuItems() {
     const pg = pagesMap[currentPage];
-    return pg ? Array.from(pg.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="slider"]')).filter((n) => !n.hidden && !n.disabled) : [];
+    return pg
+      ? Array.from(pg.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="slider"]'))
+          .filter((n) => !n.disabled && !isHiddenWithin(n, pg))
+      : [];
   }
 
   function showPage(pageId) {
@@ -202,7 +212,7 @@
 
   function refresh() {
     const s = getSettings() || {};
-    const target = s.target || (ns.defaultTarget ? ns.defaultTarget() : 'en');
+    const target = (ns.getTarget && ns.getTarget()) || s.target || (ns.defaultTarget ? ns.defaultTarget() : 'en');
     const langCode = target.split('-')[0].toUpperCase();
     const targetName = getTargetName(target);
     const enginePref = String(s.engine || syncEngine || localState.engine || 'auto').toLowerCase();

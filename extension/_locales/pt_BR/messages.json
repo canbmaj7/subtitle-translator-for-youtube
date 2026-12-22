@@ -211,6 +211,10 @@
     "message": "As legendas do vídeo já estão no idioma de destino, não há nada para traduzir.",
     "description": "Panel note"
   },
+  "noteNoCaptions": {
+    "message": "Este vídeo não tem legendas, portanto não há nada para traduzir.",
+    "description": "Panel note"
+  },
   "toastTranslationOn": {
     "message": "Tradução ativada",
     "description": "Toast when translation is enabled"
@@ -238,10 +242,6 @@
   "navAppearance": {
     "message": "Aparência",
     "description": "Appearance subpage row"
-  },
-  "navAdvanced": {
-    "message": "Avançado",
-    "description": "Advanced subpage row"
   },
   "rowBgOpacity": {
     "message": "Opacidade do fundo",
@@ -290,6 +290,10 @@
   "transcriptNoMatch": {
     "message": "Nenhuma linha correspondente encontrada.",
     "description": "Shown when transcript search returns no results"
+  },
+  "btnTranslateAll": {
+    "message": "Traduzir tudo",
+    "description": "Translate entire transcript button"
   },
   "btnCopy": {
     "message": "Copiar",
@@ -450,10 +454,6 @@
   "issueUnknown": {
     "message": "Ocorreu um erro inesperado de tradução.",
     "description": "Error message for unknown code"
-  },
-  "rowVersion": {
-    "message": "Versão",
-    "description": "Version label in advanced page"
   },
   "rowRepoPrivacy": {
     "message": "Código-fonte e privacidade",

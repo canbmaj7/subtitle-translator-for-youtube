@@ -242,3 +242,12 @@ for (let i = 0; i < cuesTest.length; i++) {
 }
 console.log('sentences: (e) zaman damgaları monoton ve çakışmasız testi geçti');
 
+
+// (f) Ekranda uzun kalan kısa satır (kelime zamanı yok) cümle ortasından bölünmemeli
+const sSlow = YTR.buildSentences([
+  { tStartMs: 0, dDurationMs: 5000, segs: [{ utf8: 'Wait, what happened?' }] },
+  { tStartMs: 60000, dDurationMs: 5000, segs: [{ utf8: 'Long sentence number one.' }] },
+], 'en');
+assert.deepEqual(sSlow.map((x) => x.text), ['Wait, what happened?', 'Long sentence number one.']);
+assert.equal(sSlow[0].e, 5000, 'satır, altyazının kendi süresi boyunca görünmeli');
+console.log('sentences: (f) uzun süreli kısa satır testi geçti');

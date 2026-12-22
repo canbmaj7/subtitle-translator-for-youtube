@@ -8,7 +8,7 @@ try {
   const T = require(ext('transcript.js'));
 
   let passed = 0;
-  const total = 12;
+  const total = 9;
 
   // 1) clock: oynatıcı zaman biçimi ve saat geçişi (3599999 / 3600000 ms)
   assert.equal(T.clock(-500), '0:00');
@@ -93,30 +93,23 @@ try {
   );
   passed++;
 
-  // 7) search: Türkçe İ/ı, CJK, büyük/küçük harf ve sorgu trim
-  assert.equal(T.search([{ text: 'test' }], ''), null);
-  assert.equal(T.search([{ text: 'test' }], '   '), null);
+  // 7) filterSentences: büyük/küçük harf, Türkçe İ/ı ve CJK duyarsız arama; kaldırılan yardımcılar tanımsız
+  assert.equal(T.search, undefined);
+  assert.equal(T.windowRange, undefined);
+  assert.equal(T.fileName, undefined);
   const searchItems = [
     { text: 'IŞIK', tr: 'ışık' },
     { text: 'İstanbul', tr: 'ISTANBUL' },
     { text: 'こんにちは世界', tr: 'hello world' },
     { text: 'nothing here', tr: null }
   ];
-  assert.deepEqual(T.search(searchItems, 'ışık', 'tr'), [0]);
-  assert.deepEqual(T.search(searchItems, 'IŞIK', 'tr'), [0]);
-  assert.deepEqual(T.search(searchItems, 'istanbul', 'tr'), [1]);
-  assert.deepEqual(T.search(searchItems, 'İSTANBUL', 'tr'), [1]);
-  assert.deepEqual(T.search(searchItems, '  世界  '), [2]);
-  assert.deepEqual(T.search(searchItems, 'WORLD'), [2]);
-  assert.deepEqual(T.search(searchItems, 'bulunamaz'), []);
-  // Geçersiz yerel ayarda hata vermemeli
-  assert.deepEqual(T.search(searchItems, 'hello', 'invalid-locale-xyz'), [2]);
-  passed++;
-
-  // 8) filterSentences: büyük/küçük harf ve Türkçe i/İ duyarsız, orijinal+çeviri içinde arar, eşleşen indeksleri döndürür
   assert.deepEqual(T.filterSentences([], 'test'), []);
   assert.deepEqual(T.filterSentences(searchItems, ''), [0, 1, 2, 3]);
   assert.deepEqual(T.filterSentences(searchItems, '   '), [0, 1, 2, 3]);
+  assert.deepEqual(T.filterSentences(searchItems, 'ışık', 'tr'), [0]);
+  assert.deepEqual(T.filterSentences(searchItems, 'IŞIK', 'tr'), [0]);
+  assert.deepEqual(T.filterSentences(searchItems, 'istanbul', 'tr'), [1]);
+  assert.deepEqual(T.filterSentences(searchItems, 'İSTANBUL', 'tr'), [1]);
   assert.deepEqual(T.filterSentences(searchItems, 'ışık'), [0]);
   assert.deepEqual(T.filterSentences(searchItems, 'IŞIK'), [0]);
   assert.deepEqual(T.filterSentences(searchItems, 'istanbul'), [1]);
@@ -127,12 +120,14 @@ try {
   assert.deepEqual(T.filterSentences(searchItems, '  世界  '), [2]);
   assert.deepEqual(T.filterSentences(searchItems, 'WORLD'), [2]);
   assert.deepEqual(T.filterSentences(searchItems, 'bulunamaz'), []);
+  // Geçersiz yerel ayarda hata vermemeli
+  assert.deepEqual(T.filterSentences(searchItems, 'hello', 'invalid-locale-xyz'), [2]);
   assert.equal(globalThis.YTR.filterSentences, T.filterSentences);
   assert.equal(globalThis.YTR.toTxt, T.toTxt);
   assert.equal(globalThis.YTR.activeIndex, T.activeIndex);
   passed++;
 
-  // 9) activeIndex: ikili arama ile son cümlenin indisi
+  // 8) activeIndex: ikili arama ile son cümlenin indisi
   const sentList = [{ s: 1000 }, { s: 3000 }, { s: 5000 }, { s: 8000 }];
   assert.equal(T.activeIndex([], 2000), -1);
   assert.equal(T.activeIndex(sentList, NaN), -1);
@@ -145,26 +140,7 @@ try {
   assert.equal(T.activeIndex(sentList, 99999), 3); // son öğeden sonra
   passed++;
 
-  // 10) windowRange: pencere kaydırma tablosu
-  assert.deepEqual(T.windowRange(0, 500, 100), { from: 0, to: 100 });
-  assert.deepEqual(T.windowRange(495, 500, 100), { from: 400, to: 500 });
-  assert.deepEqual(T.windowRange(20, 50, 100), { from: 0, to: 50 }); // total < size
-  assert.deepEqual(T.windowRange(-10, 500, 100), { from: 0, to: 100 }); // center < 0
-  assert.deepEqual(T.windowRange(250, 500, 100), { from: 200, to: 300 });
-  assert.deepEqual(T.windowRange(0, 0, 100), { from: 0, to: 0 }); // total = 0
-  assert.deepEqual(T.windowRange(600, 500, 100), { from: 400, to: 500 }); // center > total
-  passed++;
-
-  // 11) fileName: dosya adı formatı ve karakter temizleme
-  assert.equal(T.fileName('dQw4w9WgXcQ', 'tr', 'srt'), 'subtitles-dQw4w9WgXcQ.tr.srt');
-  assert.equal(T.fileName('', 'en', 'txt'), 'subtitles-video.en.txt');
-  assert.equal(T.fileName(null, 'en', 'txt'), 'subtitles-video.en.txt');
-  assert.equal(T.fileName('   ', 'en', 'txt'), 'subtitles-video.en.txt');
-  assert.equal(T.fileName('vid:123/foo bar', 'pt-BR', '.srt'), 'subtitles-vid_123_foo_bar.pt-BR.srt');
-  assert.equal(T.fileName('abc', 'zh_CN', 'srt'), 'subtitles-abc.zh_CN.srt');
-  passed++;
-
-  // 12) safeFileName: video başlığından güvenli dosya adı türetimi
+  // 9) safeFileName: video başlığından güvenli dosya adı türetimi
   assert.equal(T.safeFileName('How Linux Works - YouTube', 'tr', 'srt'), 'How_Linux_Works.tr.srt');
   assert.equal(T.safeFileName('C++: A/B*Test? "2026" <Live>|#1', 'en', '.txt'), 'C++_A_B_Test_2026_Live_#1.en.txt');
   assert.equal(T.safeFileName('   ', 'tr', 'srt'), 'subtitles.tr.srt');

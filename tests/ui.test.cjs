@@ -217,8 +217,9 @@ const keysToCheck = [
   'btnTestKey', 'keyStatusTesting', 'keyBadgeInvalid', 'keyBadgeNetwork', 'engineNoKey',
   'engineAuto', 'engineGoogle', 'engineGemini', 'engineGroq',
   'toastTranslationOn', 'toastTranslationOff', 'btnBack',
-  'navLanguage', 'navEngine', 'navTranscript', 'navAppearance', 'navAdvanced',
-  'rowVersion', 'rowRepoPrivacy', 'rowFontSize', 'rowBgOpacity',
+  'navLanguage', 'navEngine', 'navTranscript', 'navAppearance',
+  'noteNoCaptions', 'btnTranslateAll',
+  'rowRepoPrivacy', 'rowFontSize', 'rowBgOpacity',
   'rowTextColor', 'colorWhite', 'colorYellow', 'colorGreen', 'colorCyan',
   'rowOrigPosition', 'origPosAbove', 'origPosBelow',
   'searchPlaceholder', 'transcriptEmpty', 'transcriptNoMatch',
@@ -442,4 +443,357 @@ assert.equal(typeof GLOSS.parseGlossaryText, 'function');
 assert.equal(typeof GLOSS.glossaryToText, 'function');
 assert.equal(typeof GLOSS.updateGlossaryCounter, 'function');
 
-console.log('16/16 arayüz testi geçti');
+// 17) 8 dilin tamamında yeni anahtarlar (noteNoCaptions, btnTranslateAll) tanımlı ve eski anahtarlar (navAdvanced, rowVersion) kaldırılmış olmalı
+const ALL_LOCALES = ['en', 'tr', 'de', 'es', 'fr', 'pt_BR', 'ru', 'ar'];
+for (const loc of ALL_LOCALES) {
+  const dict = JSON.parse(fs.readFileSync(ext(`_locales/${loc}/messages.json`), 'utf8'));
+  assert.ok(dict.noteNoCaptions && dict.noteNoCaptions.message, `${loc} içinde noteNoCaptions eksik`);
+  assert.ok(dict.btnTranslateAll && dict.btnTranslateAll.message, `${loc} içinde btnTranslateAll eksik`);
+  assert.equal(dict.navAdvanced, undefined, `${loc} içinde navAdvanced silinmiş olmalı`);
+  assert.equal(dict.rowVersion, undefined, `${loc} içinde rowVersion silinmiş olmalı`);
+}
+assert.equal(en.noteNoCaptions.message, 'This video has no captions, so there is nothing to translate.');
+assert.equal(tr.noteNoCaptions.message, 'Bu videoda altyazı yok, çevrilecek bir şey bulunamadı.');
+assert.equal(en.btnTranslateAll.message, 'Translate all');
+assert.equal(tr.btnTranslateAll.message, 'Tümünü çevir');
+
+// Hafif DOM taklidi: ui-pages, ui-transcript ve ui.js davranış testleri için
+function createMockDocument() {
+  let activeElement = null;
+  function matchPart(node, sel) {
+    const s = sel.trim();
+    if (!s || node.isFragment) return false;
+    if (s.startsWith('.')) return node.classList.contains(s.slice(1));
+    if (s.startsWith('#')) return node.id === s.slice(1);
+    const attrM = s.match(/^\[([^=\]]+)="([^"]*)"\]$/);
+    if (attrM) return node.getAttribute(attrM[1]) === attrM[2];
+    return node.tagName === s.toUpperCase();
+  }
+  function matches(node, selector) {
+    return String(selector).split(',').some((part) => matchPart(node, part));
+  }
+  function makeNode(tag, isFragment) {
+    const classes = new Set();
+    const attrs = {};
+    const listeners = {};
+    const node = {
+      isFragment: Boolean(isFragment),
+      tagName: String(tag || '').toUpperCase(),
+      id: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      tabIndex: -1,
+      type: '',
+      value: '',
+      checked: false,
+      href: '',
+      target: '',
+      rel: '',
+      title: '',
+      style: {},
+      dataset: {},
+      parentElement: null,
+      children: [],
+      isConnected: true,
+      get className() { return [...classes].join(' '); },
+      set className(v) {
+        classes.clear();
+        String(v || '').split(/\s+/).filter(Boolean).forEach((c) => classes.add(c));
+      },
+      classList: {
+        add: (...cs) => cs.forEach((c) => c && classes.add(c)),
+        remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+        contains: (c) => classes.has(c),
+        toggle: (c, force) => {
+          const next = force !== undefined ? Boolean(force) : !classes.has(c);
+          if (next) classes.add(c); else classes.delete(c);
+          return next;
+        },
+      },
+      setAttribute(k, v) {
+        attrs[k] = String(v);
+        if (k === 'class') node.className = v;
+        if (k === 'id') node.id = String(v);
+      },
+      getAttribute(k) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k)) return attrs[k];
+        if (k.startsWith('data-')) {
+          const camel = k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+          if (Object.prototype.hasOwnProperty.call(node.dataset, camel)) return String(node.dataset[camel]);
+        }
+        return null;
+      },
+      hasAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k); },
+      appendChild(child) {
+        if (!child) return child;
+        if (child.isFragment) {
+          for (const c of [...child.children]) node.appendChild(c);
+          child.children = [];
+          return child;
+        }
+        if (child.parentElement) {
+          const idx = child.parentElement.children.indexOf(child);
+          if (idx >= 0) child.parentElement.children.splice(idx, 1);
+        }
+        child.parentElement = node;
+        node.children.push(child);
+        return child;
+      },
+      append(...kids) { kids.forEach((k) => { if (k != null) node.appendChild(typeof k === 'string' ? makeNode('span') : k); }); },
+      prepend(...kids) {
+        const existing = [...node.children];
+        node.children = [];
+        for (const c of existing) c.parentElement = null;
+        node.append(...kids, ...existing);
+      },
+      closest(selector) {
+        for (let cur = node; cur; cur = cur.parentElement) if (matches(cur, selector)) return cur;
+        return null;
+      },
+      get nextSibling() {
+        if (!node.parentElement) return null;
+        const idx = node.parentElement.children.indexOf(node);
+        return idx >= 0 && idx + 1 < node.parentElement.children.length ? node.parentElement.children[idx + 1] : null;
+      },
+      replaceChildren(...kids) {
+        for (const c of node.children) c.parentElement = null;
+        node.children = [];
+        node.append(...kids);
+      },
+      insertBefore(child, ref) {
+        const idx = ref ? node.children.indexOf(ref) : -1;
+        node.appendChild(child);
+        if (idx >= 0) {
+          node.children.pop();
+          node.children.splice(idx, 0, child);
+        }
+        return child;
+      },
+      remove() {
+        if (node.parentElement) {
+          const idx = node.parentElement.children.indexOf(node);
+          if (idx >= 0) node.parentElement.children.splice(idx, 1);
+          node.parentElement = null;
+        }
+      },
+      contains(other) {
+        for (let cur = other; cur; cur = cur.parentElement) if (cur === node) return true;
+        return false;
+      },
+      addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+      removeEventListener(ev, fn) {
+        if (listeners[ev]) listeners[ev] = listeners[ev].filter((f) => f !== fn);
+      },
+      dispatch(ev, extra) {
+        const e = Object.assign({ type: ev, target: node, stopPropagation() {}, preventDefault() {} }, extra);
+        for (const fn of (listeners[ev] || [])) fn(e);
+      },
+      click() { node.dispatch('click'); },
+      focus() { activeElement = node; },
+      scrollIntoView() {},
+      querySelectorAll(selector) {
+        const out = [];
+        (function walk(parent) {
+          for (const ch of parent.children) {
+            if (matches(ch, selector)) out.push(ch);
+            walk(ch);
+          }
+        })(node);
+        return out;
+      },
+      querySelector(selector) { return node.querySelectorAll(selector)[0] || null; },
+    };
+    return node;
+  }
+  const body = makeNode('body');
+  return {
+    body,
+    get activeElement() { return activeElement; },
+    set activeElement(v) { activeElement = v; },
+    createElement: (tag) => makeNode(tag, false),
+    createElementNS: (_ns, tag) => makeNode(tag, false),
+    createDocumentFragment: () => makeNode('#fragment', true),
+    addEventListener() {},
+    querySelector: (s) => body.querySelector(s),
+    getElementById: (id) => body.querySelector('#' + id),
+  };
+}
+
+// 18) Gelişmiş (advanced) sayfası kaldırılmış, ana sayfa altında .ytr-footer var ve yedek sürüm boş
+require(ext('transcript.js'));
+globalThis.document = createMockDocument();
+globalThis.YTR.t = (k, subs) => (subs && subs.length ? `${k}:${subs.join(',')}` : k);
+globalThis.YTR.LANGS = ['tr', 'en', 'de'];
+
+const settingsState = { enabled: true, target: 'tr', engine: 'auto', geminiModel: 'balanced', showOriginal: true, size: 100 };
+const setCalls = [];
+const builtPages = UI.build({
+  getSettings: () => settingsState,
+  setSetting: (k, v) => { settingsState[k] = v; setCalls.push([k, v]); },
+  getLocalState: () => ({ keyStatus: {}, lastIssues: [] }),
+  showPage: () => {},
+  getTargetName: (c) => c.toUpperCase(),
+  refs: {},
+});
+
+assert.equal(builtPages.pages.advanced, undefined, 'advanced sayfası oluşturulmamalı');
+assert.ok(!builtPages.pages.main.children.some((n) => n.dataset && n.dataset.subpage === 'advanced'), 'ana menüde advanced satırı olmamalı');
+
+const footerEl = builtPages.pages.main.querySelector('.ytr-footer');
+assert.ok(footerEl, 'ana sayfanın altında .ytr-footer bulunmalı');
+const verNode = footerEl.querySelector('.ytr-footer-ver');
+assert.equal(verNode.textContent, '', 'sabit 0.5.2 yerine yedek sürüm boş metin olmalı');
+assert.equal(verNode.hidden, true);
+const kbdNode = footerEl.querySelector('.ytr-footer-kbd');
+assert.equal(kbdNode.textContent, 'Alt+Shift+T');
+assert.equal(kbdNode.title, 'shortcutNote');
+const linkNode = footerEl.querySelector('.ytr-footer-link');
+assert.equal(linkNode.getAttribute('role'), 'menuitem');
+assert.equal(linkNode.target, '_blank');
+assert.equal(linkNode.rel, 'noopener noreferrer');
+assert.equal(linkNode.textContent, 'rowRepoPrivacy ↗');
+
+// 19) Dil seçimi pickTarget sözleşmesi ve Gemini kalite düğmeleri erişilebilirliği
+const langRadios = builtPages.pages.lang.querySelectorAll('[role="menuitemradio"]');
+assert.equal(langRadios.length, 3);
+langRadios[2].click(); // pickTarget yokken setSetting('target', 'de')
+assert.deepEqual(setCalls[setCalls.length - 1], ['target', 'de']);
+
+let pickedLang = '';
+let refreshCount = 0;
+globalThis.YTR.pickTarget = (code) => { pickedLang = code; };
+globalThis.YTR.refreshUI = () => { refreshCount++; };
+const prevCallsLen = setCalls.length;
+langRadios[1].click(); // pickTarget varken onu çağırır ve refreshUI tetikler
+assert.equal(pickedLang, 'en');
+assert.equal(refreshCount, 1);
+assert.equal(setCalls.length, prevCallsLen, 'pickTarget varken setSetting doğrudan çağrılmamalı');
+delete globalThis.YTR.pickTarget;
+delete globalThis.YTR.refreshUI;
+
+const qBtns = builtPages.pages.engine.querySelectorAll('.ytr-quality-btn');
+assert.equal(qBtns.length, 3);
+for (const qb of qBtns) assert.equal(qb.getAttribute('role'), 'menuitemradio');
+builtPages.refreshPages('tr', 'google');
+assert.equal(builtPages.pages.engine.querySelector('.ytr-quality-row').hidden, true);
+builtPages.refreshPages('tr', 'gemini');
+assert.equal(builtPages.pages.engine.querySelector('.ytr-quality-row').hidden, false);
+assert.equal(qBtns[0].getAttribute('aria-checked'), 'false');
+assert.equal(qBtns[1].getAttribute('aria-checked'), 'true');
+assert.equal(qBtns[2].getAttribute('aria-checked'), 'false');
+
+// 20) Transkript sayfası: btnTranslateAll, onTranscriptUpdate, showOriginal ve isListening temizliği
+let trState = {
+  sentences: [
+    { s: 0, e: 1000, text: 'Hello', tr: 'Merhaba' },
+    { s: 1000, e: 2000, text: 'World', tr: '' },
+  ],
+  sl: 'en',
+  title: 'Demo Video - YouTube',
+  target: 'de',
+  progress: null,
+};
+let translateAllCalled = 0;
+globalThis.YTR.getTranscript = () => trState;
+globalThis.YTR.translateAll = () => {
+  translateAllCalled++;
+  trState.progress = { total: 2, done: 1, failed: 0, active: true, all: true };
+};
+
+const transBuilt = TRANS_UI.build({
+  getSettings: () => settingsState,
+  showPage: () => {},
+});
+assert.equal(transBuilt.isListening, undefined, 'kullanılmayan isListening silinmiş olmalı');
+transBuilt.setActive(true);
+
+const trAllBtn = transBuilt.page.querySelector('.ytr-translate-all-btn');
+assert.ok(trAllBtn, 'btnTranslateAll düğmesi bulunmalı');
+assert.equal(trAllBtn.hidden, false, 'çevrilmemiş cümle varken görünür olmalı');
+assert.equal(trAllBtn.disabled, false);
+assert.equal(trAllBtn.textContent, 'btnTranslateAll');
+
+trAllBtn.click();
+assert.equal(translateAllCalled, 1);
+assert.equal(trAllBtn.disabled, true, 'progress.all && progress.active iken devre dışı olmalı');
+assert.equal(trAllBtn.textContent, '1/2', 'çevrilen/toplam cümle sayısını göstermeli');
+
+// Cümlelerin tamamı çevrilip onTranscriptUpdate tetiklenince düğme gizlenmeli
+trState.sentences[1].tr = 'Dünya';
+trState.progress = { total: 2, done: 2, failed: 0, active: false, all: true };
+globalThis.YTR.onTranscriptUpdate();
+assert.equal(trAllBtn.hidden, true, 'tüm cümleler çevrilince gizlenmeli');
+
+// Kopyala/SRT/TXT: showOriginal açıkken 'both', kapalıyken 'translation'; dosya adında getTranscript().target öncelikli
+const downloads = [];
+const origBlob = globalThis.Blob;
+const origURL = globalThis.URL;
+globalThis.Blob = class MockBlob { constructor(parts) { this.text = parts.join(''); } };
+globalThis.URL = Object.assign({}, origURL, {
+  createObjectURL: (b) => { downloads.push({ content: b.text }); return 'blob:mock'; },
+  revokeObjectURL: () => {},
+});
+const origCreateEl = globalThis.document.createElement;
+globalThis.document.createElement = (tag) => {
+  const n = origCreateEl(tag);
+  if (tag === 'a') n.click = () => { if (downloads.length) downloads[downloads.length - 1].filename = n.download; };
+  return n;
+};
+const origSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = (fn) => { fn(); return 0; };
+const actionBtns = transBuilt.page.querySelectorAll('.ytr-action-btn');
+const srtBtnEl = actionBtns[2];
+settingsState.showOriginal = true;
+srtBtnEl.click();
+assert.equal(downloads[0].filename, 'Demo_Video.de.srt', 'getTranscript().target dosya adında kullanılmalı');
+assert.ok(downloads[0].content.includes('Merhaba\nHello'), 'showOriginal açıkken both kipi kullanılmalı');
+
+settingsState.showOriginal = false;
+trState.target = '';
+srtBtnEl.click();
+assert.equal(downloads[1].filename, 'Demo_Video.de.srt');
+assert.ok(!downloads[1].content.includes('Hello'), 'showOriginal kapalıyken yalnızca çeviri kipi kullanılmalı');
+globalThis.setTimeout = origSetTimeout;
+globalThis.document.createElement = origCreateEl;
+globalThis.Blob = origBlob;
+globalThis.URL = origURL;
+
+// 21) ui.js: getTarget kullanımı, noteNoCaptions notu ve gizli ata filtrelemesi (getActiveMenuItems)
+const player = globalThis.document.createElement('div');
+player.id = 'movie_player';
+const rightControls = globalThis.document.createElement('div');
+rightControls.className = 'ytp-right-controls';
+player.appendChild(rightControls);
+globalThis.document.body.appendChild(player);
+
+const origSetInterval = globalThis.setInterval;
+globalThis.setInterval = () => 0;
+require(ext('ui.js'));
+globalThis.YTR.getTarget = () => 'fr';
+globalThis.YTR.initUI(() => ({ enabled: true, target: 'tr', engine: 'google', geminiModel: 'fast' }), () => {});
+globalThis.setInterval = origSetInterval;
+
+const btnEl = rightControls.querySelector('.ytr-btn');
+assert.equal(btnEl.children[0].children[2].textContent, 'FR', 'düğme ikonu ns.getTarget dil kodunu göstermeli');
+assert.ok(btnEl.title.includes('French'), 'düğme başlığı ns.getTarget dil adını kullanmalı');
+
+globalThis.YTR.setNote('noteNoCaptions');
+const panelEl = player.querySelector('.ytr-panel');
+assert.equal(panelEl.querySelector('.ytr-note').textContent, 'noteNoCaptions');
+
+// Motor google iken geminiQualityRow gizlidir; engine sayfasında ArrowUp odaklaması gizli kalite düğmelerine girmemeli
+btnEl.dispatch('contextmenu');
+const engNav = panelEl.querySelector('[data-subpage="engine"]');
+engNav.click();
+assert.notEqual(globalThis.document.activeElement.className.includes('ytr-quality-btn'), true);
+panelEl.dispatch('keydown', { key: 'End' });
+assert.equal(
+  globalThis.document.activeElement.classList.contains('ytr-quality-btn'),
+  false,
+  'gizli geminiQualityRow içindeki kalite düğmeleri getActiveMenuItems listesine girmemeli'
+);
+
+delete globalThis.document;
+
+console.log('21/21 arayüz testi geçti');

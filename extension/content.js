@@ -4,24 +4,87 @@
   const log = (...a) => console.log('[YTR]', ...a);
   const baseLang = (c) => (c || '').split('-')[0].toLowerCase();
 
-  const state = { gen: 0, videoId: null, key: null, rawUrl: null, events: null, sl: null, sentences: [], cues: [], idx: 0, raf: 0, ensureTimer: 0, engine: '', progress: null, summary: null };
+  const DEFAULT_SETTINGS = {
+    enabled: true,
+    showOriginal: false,
+    size: 100,
+    bgOpacity: 78,
+    textColor: 'white',
+    origPosition: 'below',
+    target: YTR.defaultTarget ? YTR.defaultTarget() : 'tr',
+    waitForTranslation: false,
+    engine: 'auto',
+    geminiModel: 'fast',
+  };
+
+  const state = {
+    gen: 0,
+    videoId: null,
+    key: null,
+    rawUrl: null,
+    events: null,
+    sl: null,
+    sentences: [],
+    cues: [],
+    idx: 0,
+    raf: 0,
+    ensureTimer: 0,
+    engine: '',
+    progress: null,
+    summary: null,
+    playerMeta: null,
+    skip: null,
+  };
+
   let lastShown = null;
-  let settingsLoaded = false, pendingTimedText = null;
-  let settings = { enabled: true, showOriginal: false, size: 100, bgOpacity: 78, textColor: 'white', origPosition: 'below', target: YTR.defaultTarget(), waitForTranslation: false };
+  let lastContentPlayheadMs = 0;
+  let ensureTries = 0;
+  let needsProcess = false; // çeviri kapalıyken dil/motor/sözlük değişti: açılınca yeniden işle
+  let syncLoaded = false, localLoaded = false, settingsLoaded = false;
+  let pendingTimedText = null;
+  let settings = { ...DEFAULT_SETTINGS };
   let glossaryVariant = '';
   let channelLang = {};
   let currentTarget = null;
   let scheduler = null;
+  const pendingWrites = {};
+
   const waitCtrl = YTR.createWaitController ? YTR.createWaitController({
     getVideo: () => document.querySelector('#movie_player video'),
     isEnabled: () => !!settings.waitForTranslation,
     getProgress: () => state.progress,
   }) : null;
 
-  const getVideoTitle = () => YTR.getVideoTitle(state.videoId);
-  const getVideoMeta = () => YTR.getVideoMeta(state.videoId);
-  YTR.getTranscript = () => ({ sentences: state.sentences, sl: state.sl, title: getVideoTitle() });
-  YTR.retryFailed = () => { if (scheduler) scheduler.retryFailed(); };
+  const getVideoTitle = () => YTR.getVideoTitle(state.videoId, state.playerMeta);
+  const getVideoMeta = () => YTR.getVideoMeta(state.videoId, state.playerMeta);
+
+  function isAdShowing() {
+    const p = document.getElementById('movie_player');
+    return Boolean(p && p.classList && p.classList.contains('ad-showing'));
+  }
+
+  function getPlayheadMs() {
+    if (isAdShowing()) return lastContentPlayheadMs;
+    const v = document.querySelector('#movie_player video');
+    if (!v) return 0;
+    const ms = v.currentTime * 1000;
+    lastContentPlayheadMs = ms;
+    return ms;
+  }
+
+  function writeSync(obj) {
+    try {
+      const p = chrome.storage.sync.set(obj);
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (_) {}
+  }
+
+  function writeLocal(obj) {
+    try {
+      const p = chrome.storage.local.set(obj);
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (_) {}
+  }
 
   function getChannelKey() {
     try {
@@ -41,19 +104,171 @@
         if (picked) return picked;
       } catch (_) {}
     }
-    return settings.target || (YTR.defaultTarget ? YTR.defaultTarget() : 'tr');
+    return settings.target || DEFAULT_SETTINGS.target;
+  }
+
+  function currentCacheVariant() {
+    const gm = settings.geminiModel || 'fast';
+    return glossaryVariant + (gm !== 'fast' ? '|q:' + gm : '');
+  }
+
+  YTR.getTarget = () => currentTarget || resolveTarget();
+
+  YTR.pickTarget = (code) => {
+    if (typeof code !== 'string' || !code) return;
+    if (Array.isArray(YTR.LANGS) && !YTR.LANGS.includes(code)) return;
+    const prevTarget = YTR.getTarget();
+    const key = getChannelKey();
+    if (key && YTR.channel && YTR.channel.put) {
+      try {
+        channelLang = YTR.channel.put(channelLang, key, code);
+        writeLocal({ channelLang });
+      } catch (_) {}
+    }
+    settings.target = code;
+    writeSync({ target: code });
+    const nextTarget = resolveTarget();
+    if (nextTarget !== prevTarget) {
+      onTargetChanged();
+    } else {
+      currentTarget = nextTarget;
+      if (YTR.refreshUI) YTR.refreshUI();
+    }
+  };
+
+  YTR.translateAll = () => scheduler && scheduler.translateAll();
+
+  YTR.getTranscript = () => ({
+    sentences: state.sentences,
+    sl: state.sl,
+    title: getVideoTitle(),
+    target: YTR.getTarget(),
+    progress: state.progress,
+  });
+
+  YTR.retryFailed = () => {
+    const run = () => { if (scheduler) scheduler.retryFailed(); };
+    try {
+      if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id && chrome.runtime.sendMessage) {
+        const p = chrome.runtime.sendMessage({ type: 'clearCooldown' });
+        if (p && typeof p.then === 'function') {
+          p.then(run, run);
+          return;
+        }
+      }
+    } catch (_) {}
+    run();
+  };
+
+  function stopEnsure() {
+    if (state.ensureTimer) {
+      clearTimeout(state.ensureTimer);
+      state.ensureTimer = 0;
+    }
+  }
+
+  function startEnsure() {
+    if (state.ensureTimer) return;
+    const v = new URLSearchParams(location.search).get('v');
+    if (!v || location.pathname !== '/watch' || !settings.enabled) return;
+    if (state.key || state.events || state.skip === v) return;
+    ensureTries = 0;
+    const ensure = () => {
+      state.ensureTimer = 0;
+      const curV = new URLSearchParams(location.search).get('v');
+      if (!curV || curV !== v || state.key || state.skip === v || location.pathname !== '/watch' || !settings.enabled || ensureTries >= 5) return;
+      ensureTries++;
+      window.postMessage({ source: TAG + '-cmd', type: 'ensureCaptions' }, '*');
+      if (ensureTries < 5) {
+        state.ensureTimer = setTimeout(ensure, 2500);
+      }
+    };
+    state.ensureTimer = setTimeout(ensure, 2500);
   }
 
   const applySettings = () => {
-    if (!settings.enabled) deactivate();
-    else if (state.cues.length) activate();
-    else if (state.events && state.sl) process(); // kapalıyken yüklenen altyazıyı yeniden açılınca işle
+    if (!settings.enabled) {
+      deactivate();
+    } else {
+      if (!settings.waitForTranslation && waitCtrl && waitCtrl.isWaiting()) waitCtrl.resume();
+      if (needsProcess && state.events && state.sl) process();
+      else if (state.cues.length) activate();
+      else if (state.events && state.sl) process(); // kapalıyken yüklenen altyazıyı yeniden açılınca işle
+      else if (!state.key && !state.events && state.skip !== (state.videoId || new URLSearchParams(location.search).get('v'))) startEnsure();
+    }
     if (YTR.refreshUI) YTR.refreshUI();
   };
 
-  // Ayarlar yüklenene kadar çeviri başlamaz
+  function updateSettings(patch) {
+    if (!patch || typeof patch !== 'object') return;
+    let glossaryChanged = false;
+    if ('glossary' in patch) {
+      let nextVar = '';
+      try {
+        nextVar = (YTR.cache && YTR.cache.variantOf) ? YTR.cache.variantOf(patch.glossary) : '';
+      } catch (_) {}
+      if (nextVar !== glossaryVariant) {
+        glossaryVariant = nextVar;
+        glossaryChanged = true;
+      }
+    }
+
+    const changed = {};
+    let anyChanged = glossaryChanged;
+    for (const k of Object.keys(patch)) {
+      if (k === 'glossary') continue;
+      const nextVal = (patch[k] === undefined && k in DEFAULT_SETTINGS) ? DEFAULT_SETTINGS[k] : patch[k];
+      if (settings[k] !== nextVal) {
+        settings[k] = nextVal;
+        changed[k] = true;
+        anyChanged = true;
+      }
+    }
+
+    if (!anyChanged) return;
+
+    if (!settings.enabled) {
+      if (changed.target) currentTarget = resolveTarget();
+      if (changed.target || changed.engine || changed.geminiModel || glossaryChanged) needsProcess = true;
+      applySettings();
+    } else if (changed.target && resolveTarget() !== currentTarget) {
+      onTargetChanged();
+    } else if (changed.engine || changed.geminiModel || glossaryChanged) {
+      if (state.events && state.sl) process();
+      else applySettings();
+      if (YTR.refreshUI) YTR.refreshUI();
+    } else {
+      applySettings();
+    }
+  }
+
+  function setSetting(k, v) {
+    updateSettings({ [k]: v });
+    if (k === 'size' || k === 'bgOpacity') {
+      if (pendingWrites[k]) clearTimeout(pendingWrites[k]);
+      pendingWrites[k] = setTimeout(() => {
+        delete pendingWrites[k];
+        writeSync({ [k]: settings[k] });
+      }, 300);
+    } else {
+      writeSync({ [k]: v });
+    }
+  }
+
+  function checkInitialReady() {
+    if (settingsLoaded || !syncLoaded || !localLoaded) return;
+    settingsLoaded = true;
+    applySettings();
+    if (pendingTimedText) {
+      const { url, body, meta } = pendingTimedText;
+      pendingTimedText = null;
+      onTimedText(url, body, meta);
+    }
+  }
+
+  // Ayarlar (sync) ve channelLang (local) birlikte yüklenmeden çeviri başlamaz
   try {
-    chrome.storage.sync.get({ ...settings, glossary: null }, (s) => {
+    chrome.storage.sync.get({ ...DEFAULT_SETTINGS, glossary: null }, (s) => {
       if (chrome.runtime && chrome.runtime.lastError) return;
       if (s) {
         if ('glossary' in s) {
@@ -64,13 +279,20 @@
         }
         settings = { ...settings, ...s };
       }
-      settingsLoaded = true;
-      applySettings();
-      if (pendingTimedText) {
-        const { url, body } = pendingTimedText;
-        pendingTimedText = null;
-        onTimedText(url, body);
+      syncLoaded = true;
+      checkInitialReady();
+    });
+  } catch (_) {}
+
+  try {
+    chrome.storage.local.get({ lastEngine: '', lastError: '', channelLang: {} }, (s) => {
+      if (chrome.runtime && chrome.runtime.lastError) return;
+      if (s) {
+        if (s.channelLang && typeof s.channelLang === 'object') channelLang = s.channelLang;
+        if (YTR.setStatus) YTR.setStatus(s.lastEngine, s.lastError);
       }
+      localLoaded = true;
+      checkInitialReady();
     });
   } catch (_) {}
 
@@ -86,57 +308,77 @@
           }
           return;
         }
-        if (ch.glossary) {
-          try {
-            glossaryVariant = (YTR.cache && YTR.cache.variantOf) ? YTR.cache.variantOf(ch.glossary.newValue) : '';
-          } catch (_) {
-            glossaryVariant = '';
-          }
-        }
-        let targetChanged = false;
-        let newTarget = null;
+        const patch = {};
         for (const k in ch) {
-          if (k === 'glossary') continue;
-          if (k === 'target' && ch[k].newValue !== settings.target) {
-            targetChanged = true;
-            newTarget = ch[k].newValue;
+          if (Object.prototype.hasOwnProperty.call(pendingWrites, k)) continue;
+          const nv = ch[k].newValue;
+          if (k === 'glossary') {
+            patch.glossary = nv;
+          } else if (k in DEFAULT_SETTINGS) {
+            patch[k] = nv === undefined ? DEFAULT_SETTINGS[k] : nv;
+          } else {
+            patch[k] = nv;
           }
-          settings[k] = ch[k].newValue;
         }
-        if (targetChanged) onTargetChanged(newTarget);
-        else applySettings();
+        updateSettings(patch);
       } catch (_) {}
     });
   } catch (_) {}
 
   try {
-    chrome.storage.local.get({ lastEngine: '', lastError: '', channelLang: {} }, (s) => {
-      if (chrome.runtime && chrome.runtime.lastError) return;
-      if (s) {
-        if (s.channelLang && typeof s.channelLang === 'object') channelLang = s.channelLang;
-        if (YTR.setStatus) YTR.setStatus(s.lastEngine, s.lastError);
-      }
-    });
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+      chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'ytr:getTarget') {
+          sendResponse({ target: YTR.getTarget() });
+          return;
+        }
+        if (msg.type === 'ytr:pickTarget') {
+          if (typeof msg.target === 'string' && Array.isArray(YTR.LANGS) && YTR.LANGS.includes(msg.target)) {
+            YTR.pickTarget(msg.target);
+            sendResponse({ ok: true });
+          } else {
+            sendResponse({ ok: false });
+          }
+        }
+      });
+    }
   } catch (_) {}
 
   // ---- Altyazı adresi yakalama ----
-  YTR.initUI(() => settings, (k, v) => chrome.storage.sync.set({ [k]: v }));
+  YTR.initUI(() => settings, setSetting);
 
   window.addEventListener('message', (e) => {
     if (e.source !== window || !e.data || e.data.source !== TAG) return;
     if (e.data.type === 'timedtext') {
-      if (!settingsLoaded) { pendingTimedText = { url: e.data.url, body: e.data.body }; return; }
-      onTimedText(e.data.url, e.data.body);
+      const meta = e.data.meta || null;
+      if (!settingsLoaded) { pendingTimedText = { url: e.data.url, body: e.data.body, meta }; return; }
+      onTimedText(e.data.url, e.data.body, meta);
+    } else if (e.data.type === 'ensureResult') {
+      if (e.data.tracks === 0 && ensureTries >= 2 && !state.key && !state.skip) {
+        if (YTR.setNote) YTR.setNote('noteNoCaptions');
+      }
     }
   });
 
-  function onTimedText(rawUrl, body) {
+  function onTimedText(rawUrl, body, meta) {
     let u;
     try { u = new URL(rawUrl); } catch (_) { return; }
     const v = u.searchParams.get('v');
     const lang = u.searchParams.get('lang') || 'auto';
     const tlang = u.searchParams.get('tlang');
     if (!v) return;
+
+    if (state.videoId !== v) {
+      state.summary = null;
+      state.playerMeta = null;
+      state.events = null; state.sl = null; state.skip = null; // eski videonun altyazısı kalmasın
+      lastContentPlayheadMs = 0;
+      state.videoId = v;
+    }
+    if (meta && typeof meta === 'object' && meta.videoId === v) {
+      state.playerMeta = meta;
+    }
 
     state.rawUrl = rawUrl;
     currentTarget = resolveTarget();
@@ -147,7 +389,7 @@
 
     // Kaynak dil veya YouTube'un kendi tlang çevirisi hedefe eşitse karışma
     if ((!tlang && srcBase === targetBase) || (tlang && (tlang === target || tlangBase === targetBase))) {
-      clearTimeout(state.ensureTimer);
+      stopEnsure();
       state.videoId = v; state.sl = lang;
       // Yalnızca gerçek kaynak altyazıyı önbelleğe al (tlang gövdesi zaten çevrilmiştir)
       if (body && !tlang) { try { state.events = JSON.parse(body).events; } catch (_) {} }
@@ -161,7 +403,7 @@
     u.searchParams.set('fmt', 'json3');
     const key = v + '|' + lang + '|' + (u.searchParams.get('kind') || '');
     if (key === state.key) return;
-    clearTimeout(state.ensureTimer);
+    stopEnsure();
     resetFor(v, key);
     load(u.toString(), lang, tlang ? null : body);
   }
@@ -170,26 +412,63 @@
     if (YTR.setNote) YTR.setNote(null);
     if (scheduler) { scheduler.stop(); scheduler = null; }
     if (waitCtrl) waitCtrl.reset();
-    if (state.videoId !== videoId) state.summary = null;
+    if (state.videoId !== videoId) {
+      state.summary = null;
+      lastContentPlayheadMs = 0;
+      if (!state.playerMeta || state.playerMeta.videoId !== videoId) state.playerMeta = null;
+    }
     state.gen++; state.videoId = videoId; state.key = key; state.sentences = []; state.cues = []; state.idx = 0; state.progress = null;
     currentTarget = resolveTarget();
     if (YTR.setProgress) YTR.setProgress(null);
     if (YTR.onTranscriptUpdate) YTR.onTranscriptUpdate();
     if (YTR.refreshUI) YTR.refreshUI();
-    deactivate();
+    deactivate(false);
+  }
+
+  function ensureJson3Url(rawUrl) {
+    try {
+      const u = new URL(rawUrl);
+      u.searchParams.set('fmt', 'json3');
+      return u.toString();
+    } catch (_) {
+      return rawUrl;
+    }
   }
 
   async function load(url, sl, body) {
     const curGen = ++state.gen;
+    const jsonUrl = ensureJson3Url(url);
     try {
-      let txt = body;
-      if (!txt) { const r = await fetch(url, { credentials: 'include' }); txt = await r.text(); }
+      let json = null;
+      if (body) {
+        try {
+          json = JSON.parse(body);
+        } catch (_) {
+          json = null;
+        }
+      }
+      if (!json) {
+        const r = await fetch(jsonUrl, { credentials: 'include' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const txt = await r.text();
+        if (curGen !== state.gen) return;
+        if (!txt) {
+          log('altyazı boş döndü');
+          state.key = null;
+          return;
+        }
+        json = JSON.parse(txt);
+      }
       if (curGen !== state.gen) return;
-      if (!txt) { log('altyazı boş döndü'); return; }
-      const json = JSON.parse(txt);
-      state.events = json.events; state.sl = sl;
+      if (!json || !Array.isArray(json.events)) {
+        state.key = null;
+        return;
+      }
+      state.events = json.events;
+      state.sl = sl;
       process();
     } catch (err) {
+      if (curGen === state.gen) state.key = null;
       log('altyazı yüklenemedi', err);
     }
   }
@@ -214,7 +493,7 @@
         meta: getVideoMeta(),
         sample: sentences.slice(0, 60).map((s) => s.text),
       });
-      const timeout = new Promise((ok) => { timer = setTimeout(() => ok(null), 4000); });
+      const timeout = new Promise((ok) => { timer = setTimeout(() => ok(null), 30000); });
       const res = await Promise.race([req, timeout]).finally(() => clearTimeout(timer));
       if (curGen === state.gen && state.videoId === videoId && res && res.ok && res.summary) {
         state.summary = res.summary;
@@ -223,10 +502,11 @@
   }
 
   // Ham olaylardan cümle ve çeviri akışını başlatır
-  async function process() {
+  function process() {
     const curGen = ++state.gen;
+    needsProcess = false;
     if (scheduler) { scheduler.stop(); scheduler = null; }
-    if (waitCtrl) waitCtrl.reset();
+    if (waitCtrl) waitCtrl.reset(true);
     if (!state.events || !state.sl || !settings.enabled) return;
     currentTarget = resolveTarget();
     const target = currentTarget;
@@ -236,7 +516,7 @@
     // Kaynak dil tabanı hedef dil tabanına eşitse katmanı kapat
     if (srcBase === targetBase) {
       if (YTR.setNote) YTR.setNote('noteSameLang');
-      deactivate();
+      deactivate(true);
       if (YTR.refreshUI) YTR.refreshUI();
       return;
     }
@@ -250,14 +530,14 @@
     if (YTR.onTranscriptUpdate) YTR.onTranscriptUpdate();
     if (YTR.refreshUI) YTR.refreshUI();
 
-    await fetchSummary(state.videoId, sentences, curGen);
-    if (curGen !== state.gen || !settings.enabled) return;
+    fetchSummary(state.videoId, sentences, curGen);
 
     if (YTR.createScheduler) {
       scheduler = YTR.createScheduler({
         sentences, sl: state.sl, target, gen: curGen,
         getGen: () => state.gen,
-        getPlayheadMs: () => { const v = document.querySelector('#movie_player video'); return v ? v.currentTime * 1000 : 0; },
+        getPlayheadMs,
+        isPaused: () => !settings.enabled,
         send: (YTR.withCache || ((f) => f))(async (lines, ctx) => {
           const meta = getVideoMeta();
           const before = (ctx && Array.isArray(ctx.before)) ? ctx.before : [];
@@ -283,35 +563,42 @@
             }
             return { ok: false, error: msg };
           }
-        }, () => ({ sl: state.sl, tl: target, variant: glossaryVariant })),
+        }, () => ({ sl: state.sl, tl: target, variant: currentCacheVariant() })),
         onChunkDone: (_chunk, res) => {
           if (res && res.engine && res.engine !== state.engine) { state.engine = res.engine; log('çeviri motoru:', res.engine); }
           rebuild();
           if (waitCtrl) waitCtrl.onChunkDone();
           if (YTR.onTranscriptUpdate) YTR.onTranscriptUpdate();
         },
-        onProgress: (p) => { state.progress = p; if (YTR.setProgress) YTR.setProgress(p); },
+        onProgress: (p) => {
+          state.progress = p;
+          if (YTR.setProgress) YTR.setProgress(p);
+          if (!p.active && YTR.onTranscriptUpdate) YTR.onTranscriptUpdate(); // "Tümünü çevir" düğmesi hatada kilitli kalmasın
+        },
       });
     }
   }
 
-  function onTargetChanged(newTarget) {
-    const target = newTarget || settings.target || (YTR.defaultTarget ? YTR.defaultTarget() : 'tr');
-    const key = getChannelKey();
-    if (key && target && YTR.channel && YTR.channel.put) {
-      try {
-        channelLang = YTR.channel.put(channelLang, key, target);
-        const p = chrome.storage.local.set({ channelLang });
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-      } catch (_) {}
-    }
-    currentTarget = target;
+  function onTargetChanged() {
+    currentTarget = resolveTarget();
     if (scheduler) { scheduler.stop(); scheduler = null; }
-    if (waitCtrl) waitCtrl.reset();
+    if (waitCtrl) waitCtrl.reset(true);
     if (YTR.refreshUI) YTR.refreshUI();
-    if (!settings.enabled) return;
+    if (!settings.enabled) { needsProcess = true; return; }
+    if (state.skip === state.videoId) state.skip = null;
     if (state.events && state.sl) process();
-    else if (state.rawUrl) load(state.rawUrl, state.sl || 'auto', null);
+    else if (state.rawUrl) {
+      let u = state.rawUrl;
+      try {
+        const parsed = new URL(u);
+        parsed.searchParams.delete('tlang');
+        parsed.searchParams.set('fmt', 'json3');
+        u = parsed.toString();
+      } catch (_) {}
+      load(u, state.sl || 'auto', null);
+    } else {
+      startEnsure();
+    }
   }
 
   // ---- Çeviri ve Zamanlama ----
@@ -339,10 +626,12 @@
     document.documentElement.classList.add('ytr-active');
     if (!state.raf) state.raf = requestAnimationFrame(tick);
   }
-  function deactivate() {
+
+  function deactivate(resumePlayback = true) {
     document.documentElement.classList.remove('ytr-active');
     cancelAnimationFrame(state.raf); state.raf = 0;
-    if (waitCtrl) waitCtrl.reset();
+    if (!settings.enabled) stopEnsure();
+    if (waitCtrl) waitCtrl.reset(resumePlayback);
     const el = document.getElementById('ytr-overlay');
     if (el) el.replaceChildren();
     lastShown = null;
@@ -353,6 +642,12 @@
     const video = document.querySelector('#movie_player video');
     const el = overlay();
     if (!video || !el) return;
+
+    if (isAdShowing()) {
+      if (el.childNodes.length) el.replaceChildren();
+      lastShown = null;
+      return;
+    }
 
     const curTarget = currentTarget || settings.target;
     const rtl = YTR.isRtl ? YTR.isRtl(curTarget) : /^(ar|he|fa|ur)/.test(curTarget);
@@ -365,6 +660,7 @@
     el.style.setProperty('--ytr-bg-alpha', String(app.bgAlpha));
     el.style.setProperty('--ytr-color', app.colorCss);
     const t = video.currentTime * 1000;
+    lastContentPlayheadMs = t;
     const cues = state.cues;
     if (state.idx >= cues.length || (cues[state.idx] && cues[state.idx].s > t + 5000)) state.idx = 0;
     while (state.idx + 1 < cues.length && cues[state.idx + 1].s <= t) state.idx++;
@@ -384,7 +680,7 @@
       return;
     }
 
-    const sig = cue ? `${cue.s}|${cue.tr ? cue.tr.length : 0}|${settings.showOriginal}|${app.size}|${app.bgAlpha}|${app.colorCss}|${app.origPosition}|${curTarget}` : null;
+    const sig = cue ? `${cue.s}|${cue.tr || ''}|${settings.showOriginal}|${app.size}|${app.bgAlpha}|${app.colorCss}|${app.origPosition}|${curTarget}` : null;
     if (sig === lastShown) return;
     lastShown = sig;
     el.replaceChildren();
@@ -408,18 +704,11 @@
     const v = new URLSearchParams(location.search).get('v');
     if (v && v === state.videoId && state.key) return;
     if (v !== state.videoId) {
-      state.events = null; state.sl = null; state.rawUrl = null; state.skip = null; state.summary = null;
+      stopEnsure();
+      state.events = null; state.sl = null; state.rawUrl = null; state.skip = null; state.summary = null; state.playerMeta = null;
       resetFor(v, null);
     }
-    clearTimeout(state.ensureTimer);
-    let tries = 0;
-    const ensure = () => {
-      if (state.key || state.skip === v || location.pathname !== '/watch' || !settings.enabled || tries >= 5) return;
-      tries++;
-      window.postMessage({ source: TAG + '-cmd', type: 'ensureCaptions' }, '*');
-      state.ensureTimer = setTimeout(ensure, 2500);
-    };
-    state.ensureTimer = setTimeout(ensure, 2500);
+    startEnsure();
   }
   document.addEventListener('yt-navigate-finish', onNavigate);
   if (document.readyState !== 'loading') onNavigate();
