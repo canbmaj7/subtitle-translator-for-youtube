@@ -357,12 +357,48 @@
     return parts;
   }
 
+  // Modelin parçalarını ({to, tr, end}) kelime zamanlarına oturtup yeni cümleler kurar.
+  // Her cümle kendi parçalarını taşır; ekranda bu parçalar gösterilir. Uyuşmazsa null.
+  const MAX_SENTENCE = 400;
+  function applyParts(chunk, parts) {
+    const toks = [];
+    for (const sn of chunk) toks.push(...(sn.toks || []));
+    if (!toks.length || !Array.isArray(parts) || !parts.length || parts[parts.length - 1].to !== toks.length - 1) return null;
+    const join = chunk[0].join != null ? chunk[0].join : ' ';
+    const last = chunk[chunk.length - 1];
+    const out = [];
+    let cur = [], from = 0, len = 0;
+    const flush = () => {
+      if (!cur.length) return;
+      const all = cur.flatMap((p) => p.toks);
+      out.push({ s: cur[0].s, e: cur[cur.length - 1].e, text: cur.map((p) => p.text).join(join), tr: cur.map((p) => p.tr).join(' '), toks: all, join, parts: cur });
+      cur = []; len = 0;
+    };
+    parts.forEach((p, i) => {
+      const list = toks.slice(from, p.to + 1);
+      from = p.to + 1;
+      const next = toks[from];
+      const s = list[0].s;
+      let e = Math.max(list[list.length - 1].e, s);
+      // Kısa boşlukta satır ekranda kalsın, çok kısa satır okunacak kadar uzasın
+      if (next && next.s - e < 1000) e = next.s;
+      if (e - s < 900) e = s + 900;
+      e = next ? Math.min(e, next.s) : Math.max(Math.min(e, last.e), s);
+      cur.push({ s, e, text: list.map((k) => k.t).join(join), tr: p.tr, toks: list, join, isPart: true });
+      len += p.tr.length;
+      if (p.end || len > MAX_SENTENCE || i === parts.length - 1) flush();
+    });
+    return out;
+  }
+
   // 4) Cümleler -> ekran parçaları ({s, e, t: orijinal, tr: çeviri|null})
   function toCues(sentences, maxChars) {
     const cues = [];
-    for (const sn of sentences) {
+    for (const sn of sentences.flatMap((x) => x.parts || [x])) {
       const shown = sn.tr || sn.text;
-      const n = Math.max(1, Math.ceil(shown.length / maxChars));
+      // Modelin böldüğü parça biraz uzunsa bölünmez: iki satıra sığar, anlamı bütün kalır
+      const fits = sn.isPart && shown.length <= maxChars * 1.6;
+      const n = fits ? 1 : Math.max(1, Math.ceil(shown.length / maxChars));
       const main = splitInto(shown, n);
       const total = main.reduce((a, p) => a + p.length + 1, 0);
       let acc = 0;
@@ -395,6 +431,7 @@
   }
 
   ns.buildSentences = buildSentences;
+  ns.applyParts = applyParts;
   ns.toCues = toCues;
   ns.splitInto = splitInto;
 })();

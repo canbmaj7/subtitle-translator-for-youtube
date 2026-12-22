@@ -6,7 +6,7 @@
 - Package: `node scripts/build-firefox.cjs` → `dist/subtitle-translator-<version>-firefox.zip` (Firefox 140+)
 
 ## Submission / Update Steps
-1. Developer Hub → Select the add-on (or "Submit a New Add-on" → **On this site** for new submission) → "Upload New Version" → upload `dist/subtitle-translator-0.8.0-firefox.zip`. Automated validation must pass without errors.
+1. Developer Hub → Select the add-on (or "Submit a New Add-on" → **On this site** for new submission) → "Upload New Version" → upload `dist/subtitle-translator-0.9.0-firefox.zip`. Automated validation must pass without errors.
 2. "Do you need to submit source code?" → **No** (the code is plain, unbundled, unminified JavaScript; package matches the open-source repository directly).
 3. Name, summary (≤250 characters), detailed description: Copy from `docs/store/listing.md`.
 4. Category: Language Support (alternative: Photos, Music & Videos). Tags: `youtube, subtitles, translate`.
@@ -17,6 +17,12 @@
 
 ## Notes
 - Extension ID: `subtitle-translator@canbmaj7.github.io` (defined in the Firefox manifest; cannot be changed).
+
+## What Changed in 0.9.0 (Release Notes)
+- More natural AI translations (Gemini, Groq or a custom provider): the AI now sees the whole passage, finds the real sentence boundaries even when captions have no punctuation, and splits the translation into subtitle lines itself.
+- Each translated line now matches the words being spoken more closely.
+- Key terms of a video are translated the same way from start to end. Your own glossary still comes first.
+- Google Translate works as before.
 
 ## What Changed in 0.8.0 (Release Notes)
 - New language learning mode: click any word of the original subtitle to see its meaning. Keys A / S / D jump to the previous, current and next sentence.

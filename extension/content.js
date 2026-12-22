@@ -34,6 +34,8 @@
     engine: '',
     progress: null,
     summary: null,
+    terms: null, // { tl, list }: videonun terim listesi, hedef dile özel
+    summaryReady: false,
     playerMeta: null,
     skip: null,
   };
@@ -403,7 +405,7 @@
     if (!v) return;
 
     if (state.videoId !== v) {
-      state.summary = null;
+      state.summary = null; state.terms = null;
       state.playerMeta = null;
       state.events = null; state.sl = null; state.skip = null; // eski videonun altyazısı kalmasın
       lastContentPlayheadMs = 0;
@@ -451,7 +453,7 @@
     if (scheduler) { scheduler.stop(); scheduler = null; }
     if (waitCtrl) waitCtrl.reset();
     if (state.videoId !== videoId) {
-      state.summary = null;
+      state.summary = null; state.terms = null;
       lastContentPlayheadMs = 0;
       if (!state.playerMeta || state.playerMeta.videoId !== videoId) state.playerMeta = null;
     }
@@ -511,8 +513,8 @@
     }
   }
 
-  async function fetchSummary(videoId, sentences, curGen) {
-    if (state.summary) return;
+  async function fetchSummary(videoId, sentences, curGen, target) {
+    if (state.summary && state.terms && state.terms.tl === target) return;
     if (!videoId || typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) return;
     if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.id || !chrome.storage) return;
     try {
@@ -530,11 +532,13 @@
         videoId,
         meta: getVideoMeta(),
         sample: sentences.slice(0, 60).map((s) => s.text),
+        tl: target,
       });
       const timeout = new Promise((ok) => { timer = setTimeout(() => ok(null), 30000); });
       const res = await Promise.race([req, timeout]).finally(() => clearTimeout(timer));
       if (curGen === state.gen && state.videoId === videoId && res && res.ok && res.summary) {
         state.summary = res.summary;
+        state.terms = { tl: target, list: Array.isArray(res.terms) ? res.terms : [] };
       }
     } catch (_) {}
   }
@@ -583,13 +587,18 @@
     if (YTR.onTranscriptUpdate) YTR.onTranscriptUpdate();
     if (YTR.refreshUI) YTR.refreshUI();
 
-    fetchSummary(state.videoId, sentences, curGen);
+    // Uzaktaki parçalar terim listesini (en çok 6 sn) bekler ki terimler baştan sona aynı olsun
+    state.summaryReady = false;
+    const ready = () => { if (curGen === state.gen) state.summaryReady = true; };
+    fetchSummary(state.videoId, sentences, curGen, target).finally(ready);
+    setTimeout(ready, 6000);
 
     if (YTR.createScheduler) {
       scheduler = YTR.createScheduler({
         sentences, sl: state.sl, target, gen: curGen,
         getGen: () => state.gen,
         getPlayheadMs,
+        isReady: () => state.summaryReady,
         isPaused: () => !settings.enabled || ccOff,
         send: (YTR.withCache || ((f) => f))(async (lines, ctx) => {
           const meta = getVideoMeta();
@@ -605,6 +614,8 @@
               before,
               after,
               summary: state.summary,
+              words: ctx && ctx.words,
+              terms: state.terms && state.terms.tl === target ? state.terms.list : undefined,
             });
           } catch (err) {
             const msg = String(err && err.message ? err.message : err);
@@ -617,7 +628,10 @@
             return { ok: false, error: msg };
           }
         }, () => ({ sl: state.sl, tl: target, variant: currentCacheVariant(), fresh })),
-        onChunkDone: (_chunk, res) => {
+        onChunkDone: (chunk, res) => {
+          // Yapay zekâ cümleleri yeniden kurduysa eskilerinin yerine geçer
+          const at = chunk.out ? state.sentences.indexOf(chunk[0]) : -1;
+          if (at >= 0) state.sentences = [...state.sentences.slice(0, at), ...chunk.out, ...state.sentences.slice(at + chunk.length)];
           if (res && res.engine && res.engine !== state.engine) { state.engine = res.engine; log('çeviri motoru:', res.engine); }
           rebuild();
           if (waitCtrl) waitCtrl.onChunkDone();
@@ -809,7 +823,7 @@
     if (v && v === state.videoId && state.key) return;
     if (v !== state.videoId) {
       stopEnsure();
-      state.events = null; state.sl = null; state.rawUrl = null; state.skip = null; state.summary = null; state.playerMeta = null;
+      state.events = null; state.sl = null; state.rawUrl = null; state.skip = null; state.summary = null; state.terms = null; state.playerMeta = null;
       resetFor(v, null);
     }
     startEnsure();

@@ -8,6 +8,7 @@
   const MAX_FAILS = 3;
   const WORKER_COUNT = 3;
   const POLL_INTERVAL_MS = 1500;
+  const NEAR_MS = 30 * 1000; // terim listesi beklenirken yalnızca bu kadar yakındaki parçalar çevrilir
 
   ns.createScheduler = ({
     sentences = [],
@@ -20,20 +21,33 @@
     send,
     onChunkDone,
     onProgress,
+    isReady,
   }) => {
     // 1) Chunk'lara böl: en fazla 25 cümle ve 2500 karakter
     const chunks = [];
     let cur = [], len = 0, startIdx = 0;
+    // Parça sınırı: son cümleler arasında noktalamadan ya da en uzun duraklamadan sonra
+    const cutPoint = (list) => {
+      let best = list.length, bestScore = -1;
+      for (let k = list.length; k > 0 && k >= list.length * 0.7; k--) {
+        const a = list[k - 1], b = k < list.length ? list[k] : sentences[startIdx + k];
+        const lastTok = a.toks && a.toks[a.toks.length - 1];
+        const score = /[.!?…。！？]["'”’)\]]*$/.test(a.text || '') ? Infinity : Math.max(0, (b ? b.s : 0) - (lastTok ? lastTok.e : a.e));
+        if (score > bestScore) { bestScore = score; best = k; }
+      }
+      return best;
+    };
     for (let i = 0; i < sentences.length; i++) {
       const s = sentences[i];
       const textLen = (s.text || '').length;
       if (cur.length >= 25 || (cur.length > 0 && len + textLen > 2500)) {
+        const rest = cur.splice(cutPoint(cur));
         cur.startIdx = startIdx;
-        cur.endIdx = i - 1;
+        cur.endIdx = startIdx + cur.length - 1;
         chunks.push(cur);
-        cur = [];
-        len = 0;
-        startIdx = i;
+        startIdx += cur.length;
+        cur = rest;
+        len = rest.reduce((a, x) => a + (x.text || '').length + 1, 0);
       }
       cur.push(s);
       len += textLen + 1;
@@ -59,6 +73,9 @@
         before: beforeSlice.map((s) => (s && s.text != null ? String(s.text) : '')),
         after: afterSlice.map((s) => (s && s.text != null ? String(s.text) : '')),
       };
+      // Kelime zamanı varsa yapay zekâ cümleleri kendisi kurabilir
+      const words = c.flatMap((s) => (s.toks || []).map((k) => k.t));
+      if (words.length > c.length) c.ctx.words = words;
     });
 
     let stopped = false;
@@ -105,6 +122,7 @@
       for (const c of chunks) {
         if (c.done || c.failed || c.inFlight) continue;
         if (c.retryAt > now) continue;
+        if (isReady && !isReady() && c.s > playhead + NEAR_MS) continue;
         // allMode değilse [c.s, c.e] ile [wStart, wEnd] kesişimi şart
         if (!allMode && (c.e < wStart || c.s > wEnd)) continue;
 
@@ -159,9 +177,10 @@
             if (isStale()) return;
             chunk.inFlight = false;
 
-            if (res && res.ok && Array.isArray(res.res)) {
+            chunk.out = res && res.ok && res.parts && ns.applyParts ? ns.applyParts(chunk, res.parts) : null;
+            if (chunk.out || (res && res.ok && !res.parts && Array.isArray(res.res))) {
               chunk.done = true;
-              chunk.forEach((c, i) => {
+              if (!chunk.out) chunk.forEach((c, i) => {
                 c.tr = ((res.res[i] != null ? res.res[i] : '') || '').trim() || c.text;
               });
               notifyProgress();

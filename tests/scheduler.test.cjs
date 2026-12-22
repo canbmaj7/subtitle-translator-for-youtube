@@ -136,5 +136,34 @@ const { createScheduler } = globalThis.YTR;
   assert.equal(sent, 0);
   s6.stop();
 
-  console.log('scheduler: 6/6 test geçti');
+  // 7) Terim listesi hazır değilken yalnızca yakındaki parça çevrilir
+  let ready = false, m = 0;
+  const near = [];
+  for (let i = 0; i < 60; i++) near.push({ s: i * 2000, e: (i + 1) * 2000, text: `N${i}` });
+  const s7 = createScheduler({ ...base, sentences: near, isReady: () => ready, send: async (l) => { m++; return okRes(l); } });
+  await wait(30);
+  assert.equal(m, 1, 'ilk parça beklememeli, uzaktakiler beklemeli');
+  ready = true;
+  await wait(1700);
+  assert.equal(m, 3);
+  s7.stop();
+
+  // 8) Kelimeler bağlamla gider, parça sınırı en uzun duraklamaya kayar, modelin parçaları uygulanır
+  require(path.join(__dirname, '../extension/sentences.js'));
+  const mkS = (i, s) => ({ s, e: s + 900, text: `a${i} b${i}`, tr: '', join: ' ', toks: [{ t: `a${i}`, s, e: s + 400 }, { t: `b${i}`, s: s + 400, e: s + 900 }] });
+  const gap = [];
+  for (let i = 0; i < 30; i++) gap.push(mkS(i, i * 1000 + (i >= 22 ? 5000 : 0)));
+  const got = [], outs = [];
+  const s8 = createScheduler({
+    ...base, sentences: gap,
+    send: async (l, ctx) => { got.push(ctx.words); return { ok: true, res: [], parts: [{ to: ctx.words.length - 1, tr: 'X', end: true }] }; },
+    onChunkDone: (c) => outs.push(c.out),
+  });
+  await wait(30);
+  s8.stop();
+  assert.deepEqual(got.map((w) => w.length), [44, 16]);
+  assert.equal(got[1][0], 'a22');
+  assert.ok(outs.every((o) => o.length === 1 && o[0].tr === 'X'));
+
+  console.log('scheduler: 8/8 test geçti');
 })().catch((e) => { console.error('BAŞARISIZ:', e.message); process.exit(1); });

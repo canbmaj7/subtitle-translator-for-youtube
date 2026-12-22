@@ -5,7 +5,7 @@ Plain JavaScript, Manifest V3, no build step and no runtime dependencies.
 ## Source map
 
 - `inject.js` (MAIN world): Intercepts the player's internal `/api/timedtext` requests (as YouTube requires a `pot` token, fetching the caption URL externally returns empty) and enables subtitles if required.
-- `sentences.js`: Parses `json3` caption events into word streams, merges them into full sentences using punctuation and pause detection, and calculates display segmentation.
+- `sentences.js`: Parses `json3` caption events into word streams, merges them into full sentences using punctuation and pause detection, and calculates display segmentation. `applyParts` maps AI output back onto word timings.
 - `transcript.js`: Extracts video metadata and handles transcript exporting (.srt and .txt formatting with timestamps).
 - `scheduler.js`: Manages the translation queue, prioritizing chunks near the playback head, scheduling retries, and dispatching progress notifications.
 - `background.js`: Coordinates translation providers (Google, Gemini, Groq), enforces request timeouts, validates API keys on input, and handles failover logic in auto mode. API keys are accessed solely by this service worker.
@@ -19,6 +19,13 @@ Plain JavaScript, Manifest V3, no build step and no runtime dependencies.
 - `learn.js`: Language learning mode (clickable words, meaning lookup, A / S / D sentence navigation).
 - `drag.js`: Dragging the subtitle up and down.
 - `cache.js`: On-device translation cache.
+
+
+## How AI translation works
+
+When captions have word timings, AI engines receive a passage of numbered words (`typescript#0 will#1 …`) and return subtitle parts: `{"parts": [{"to": 7, "tr": "…", "end": false}]}`. `to` is the last source word a part covers, so each part inherits exact timing; `end` closes a sentence. `parseParts` in `background.js` validates the reply. If it is malformed, the request falls back to line-by-line translation, which is also what Google Translate uses.
+
+A one-time summary request also returns a list of key terms in the target language. Passages more than 30 seconds ahead wait up to 6 seconds for it, so terms stay consistent.
 
 ## Tests and packaging
 

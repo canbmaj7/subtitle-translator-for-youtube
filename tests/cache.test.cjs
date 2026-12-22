@@ -29,13 +29,13 @@ function fakeStore() {
 
 (async () => {
   let passed = 0;
-  const total = 14;
+  const total = 15;
   const L = ['Hello world', 'How are you'];
 
-  // 1) Yaz-oku gidiş dönüş ve VERSION 2
+  // 1) Yaz-oku gidiş dönüş ve VERSION 3
   {
-    assert.equal(VERSION, 2);
-    assert.ok(keyFor(L, 'en', 'tr').startsWith('tc2:'), 'anahtar tc2: ile başlamalı');
+    assert.equal(VERSION, 3);
+    assert.ok(keyFor(L, 'en', 'tr').startsWith('tc3:'), 'anahtar tc3: ile başlamalı');
     const store = fakeStore();
     // Eski v1 kaydı görmezden gelinir
     store.data['tc1:eski'] = { res: ['Eski 1', 'Eski 2'], engine: 'Gemini' };
@@ -101,7 +101,7 @@ function fakeStore() {
     assert.equal((await c.get(['a'], 'en', 'tr', false)).res[0], 'A2');
     assert.ok(await c.get(['c'], 'en', 'tr', false));
     assert.ok(await c.get(['d'], 'en', 'tr', false));
-    assert.equal(store.data['tcIndex2'].length, 3);
+    assert.equal(store.data['tcIndex3'].length, 3);
     passed++;
   }
 
@@ -110,8 +110,8 @@ function fakeStore() {
     const store = fakeStore();
     const c = createCache(store, 50);
     await Promise.all(Array.from({ length: 20 }, (_, i) => c.put(['s' + i], 'en', 'tr', ['t' + i], 'Gemini')));
-    assert.equal(store.data['tcIndex2'].length, 20);
-    assert.equal(new Set(store.data['tcIndex2']).size, 20);
+    assert.equal(store.data['tcIndex3'].length, 20);
+    assert.equal(new Set(store.data['tcIndex3']).size, 20);
     for (let i = 0; i < 20; i++) assert.equal((await c.get(['s' + i], 'en', 'tr', false)).res[0], 't' + i);
     passed++;
   }
@@ -296,6 +296,20 @@ function fakeStore() {
     assert.equal(usable(e, ['x'], true, 'gemini'), false);
     assert.equal(usable(e, ['x'], true, 'auto'), true);
     assert.equal(usable({ res: ['a'], engine: 'Google' }, ['x'], true, 'auto'), false);
+    passed++;
+  }
+
+  { // Parçalı kayıt yalnızca kelime sayısı aynıysa kullanılır; eski biçim kayıtları temizlenir
+    const store = fakeStore();
+    const c = createCache(store);
+    const parts = [{ to: 1, tr: 'Merhaba dünya,', end: false }, { to: 4, tr: 'nasılsın?', end: true }];
+    await c.put(L, 'en', 'tr', [], 'Gemini', '', parts);
+    assert.deepEqual((await c.get(L, 'en', 'tr', true, '', 'auto', 5)).parts, parts);
+    assert.equal(await c.get(L, 'en', 'tr', true, '', 'auto', 6), null);
+    store.data['tc2:x'] = { res: ['a'] }; store.data.tcIndex2 = ['tc2:x'];
+    await c.purgeOld();
+    assert.ok(!('tc2:x' in store.data) && !('tcIndex2' in store.data));
+    assert.ok(await c.get(L, 'en', 'tr', true, '', 'auto', 5));
     passed++;
   }
 

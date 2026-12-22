@@ -23,7 +23,7 @@ Translated subtitles appear right on the player. Free, open source, no account.
 
 - **Works without setup.** Google Translate is built in and needs no key.
 - **Better with a free AI key.** With a Google Gemini or Groq key, sentences are translated with the context of the video: its title, topic and the lines around them.
-- **Whole sentences, not fragments.** Caption pieces are joined into sentences before translation.
+- **Whole sentences, not fragments.** Caption pieces are joined into sentences before translation. With an AI key this also works for auto-generated captions that have no punctuation.
 - **Private.** No server, no analytics, no tracking. Your keys stay in your browser. [Privacy policy](PRIVACY.md)
 
 ## Features

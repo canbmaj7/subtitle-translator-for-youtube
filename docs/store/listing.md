@@ -46,6 +46,12 @@ Translate the captions of the YouTube video being watched into the user's chosen
 - Screenshots (1280×800): minimum 1, up to 5 (`docs/store/assets/edge-*.png`)
 - Small promo tile (440×280): `docs/store/assets/edge-promo-440x280.png`; large promo tile (1400×560, optional)
 
+## What Changed in 0.9.0 (Release Notes)
+- More natural AI translations (Gemini, Groq or a custom provider): the AI now sees the whole passage, finds the real sentence boundaries even when captions have no punctuation, and splits the translation into subtitle lines itself.
+- Each translated line now matches the words being spoken more closely.
+- Key terms of a video are translated the same way from start to end. Your own glossary still comes first.
+- Google Translate works as before.
+
 ## What Changed in 0.8.0 (Release Notes)
 - New language learning mode: click any word of the original subtitle to see its meaning. Keys A / S / D jump to the previous, current and next sentence.
 - Drag the subtitle up or down on the video to move it. Reset the position on the Appearance page.

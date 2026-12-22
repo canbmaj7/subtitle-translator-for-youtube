@@ -6,7 +6,7 @@
 - Package: `bash scripts/package.sh` → `dist/subtitle-translator-<version>.zip` (same package as Chrome; Edge accepts the MV3 manifest directly)
 
 ## Submission / Update Steps
-1. Partner Center → Edge → Select the extension (or "Create new extension" for new submission) → upload the package `dist/subtitle-translator-0.8.0.zip`.
+1. Partner Center → Edge → Select the extension (or "Create new extension" for new submission) → upload the package `dist/subtitle-translator-0.9.0.zip`.
 2. **Availability:** Public, all markets. **Category:** Productivity (alternative: Entertainment).
 3. **Properties:** Privacy policy URL:
    https://github.com/canbmaj7/subtitle-translator-for-youtube/blob/main/PRIVACY.md
@@ -30,6 +30,12 @@ To test:
 5. In the settings panel, explore the "Appearance" sub-page (font size, opacity, color presets) and the "Transcript" sub-page (search, click-to-seek, copy, and export).
 
 The extension stores preferences in `chrome.storage.sync` and API keys in `chrome.storage.local`; it operates without external servers or analytics. Source: https://github.com/canbmaj7/subtitle-translator-for-youtube
+
+## What Changed in 0.9.0 (Release Notes)
+- More natural AI translations (Gemini, Groq or a custom provider): the AI now sees the whole passage, finds the real sentence boundaries even when captions have no punctuation, and splits the translation into subtitle lines itself.
+- Each translated line now matches the words being spoken more closely.
+- Key terms of a video are translated the same way from start to end. Your own glossary still comes first.
+- Google Translate works as before.
 
 ## What Changed in 0.8.0 (Release Notes)
 - New language learning mode: click any word of the original subtitle to see its meaning. Keys A / S / D jump to the previous, current and next sentence.

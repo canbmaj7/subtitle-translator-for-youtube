@@ -251,3 +251,18 @@ const sSlow = YTR.buildSentences([
 assert.deepEqual(sSlow.map((x) => x.text), ['Wait, what happened?', 'Long sentence number one.']);
 assert.equal(sSlow[0].e, 5000, 'satır, altyazının kendi süresi boyunca görünmeli');
 console.log('sentences: (f) uzun süreli kısa satır testi geçti');
+
+// (g) Modelin parçaları kelime zamanlarına oturur; cümle içindeki parçalar ayrı ekran satırı olur
+const src = 'hello world this is a very long talk about types it works'.split(' ');
+const evG = [{ tStartMs: 0, dDurationMs: 6000, segs: src.map((w, i) => ({ utf8: (i ? ' ' : '') + w, tOffsetMs: i * 500 })) }];
+const chunkG = YTR.buildSentences(evG, 'en');
+const partsG = [{ to: 1, tr: 'Merhaba dünya.', end: true }, { to: 6, tr: 'Bu çok uzun bir', end: false }, { to: 9, tr: 'tür konuşması.', end: true }, { to: 11, tr: 'Çalışıyor.', end: true }];
+const applied = YTR.applyParts(chunkG, partsG);
+assert.deepEqual(applied.map((x) => x.text), ['hello world', 'this is a very long talk about types', 'it works']);
+assert.equal(applied[1].tr, 'Bu çok uzun bir tür konuşması.');
+const cuesG = YTR.toCues(applied, 70);
+assert.deepEqual(cuesG.map((c) => c.s), [0, 1000, 3500, 5000]);
+assert.equal(cuesG.map((c) => c.t).join(' '), src.join(' '));
+assertMonotonicAndNonOverlapping(applied, 'applyParts');
+assert.equal(YTR.applyParts(chunkG, partsG.slice(0, 3)), null, 'kelime sayısı uyuşmazsa kullanılmaz');
+console.log('sentences: (g) model parçaları testi geçti');

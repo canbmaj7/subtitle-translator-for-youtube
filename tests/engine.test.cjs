@@ -1768,5 +1768,61 @@ const reset = () => {
     reset(); store = {};
   }
 
-  console.log('44/44 motor testi geçti');
+  // 45) Parça yöntemi: kelimeler numaralı gider, yanıt ayrıştırılır, terimler isteme girer
+  {
+    const { parseParts } = require(require('path').join(__dirname, '../extension/background.js'));
+    const words = 'typescript will validate our code we are #1'.split(' ');
+    const reply = (o) => json(200, { candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] });
+    const good = { parts: [{ to: 4, tr: 'TypeScript kodumuzu doğrular.#4', end: true }, { to: 7, tr: 'Biz #1 numarayız.', end: true }] };
+    const bodies = [];
+    reset(); store = { geminiKey: 'k' }; syncStore = { engine: 'gemini' };
+    plan = { 'generativelanguage.googleapis.com': (_u, o) => { bodies.push(JSON.parse(o.body)); return reply(good); } };
+    const ctx = { words, before: ['önce'], after: [], terms: [{ src: 'type', dst: 'tür' }, { src: 'code', dst: 'kod' }], glossary: [{ src: 'code', dst: 'KOD' }] };
+    const r = await translate([words.join(' ')], 'en', 'tr', ctx);
+    assert.deepEqual(r.parts.map((p) => [p.to, p.tr]), [[4, 'TypeScript kodumuzu doğrular.'], [7, 'Biz #1 numarayız.']]);
+    assert.equal(bodies.length, 1);
+    const user = JSON.parse(bodies[0].contents[0].parts[0].text);
+    assert.ok(user.text.startsWith('typescript#0 will#1') && user.before[0] === 'önce');
+    const sys = bodies[0].systemInstruction.parts[0].text;
+    assert.ok(sys.includes('"type" = "tür"') && !sys.includes('"code" = "kod"'), 'kullanıcı sözlüğü önceliklidir');
+
+    // Bozuk yanıtta satır yöntemine döner
+    let k = 0;
+    plan = { 'generativelanguage.googleapis.com': () => (k++ ? reply({ translations: ['satır'] }) : reply({ parts: [{ to: 2, tr: 'x', end: true }] })) };
+    const r2 = await translate([words.join(' ')], 'en', 'tr', ctx);
+    assert.deepEqual([r2.res, r2.parts, k], [['satır'], undefined, 2]);
+
+    // Google kelimeleri yok sayar, satırla çevirir
+    reset(); store = {}; syncStore = { engine: 'google' };
+    plan = { 'translate.googleapis.com': () => json(200, [[['merhaba', 'hello']]]) };
+    const r3 = await translate(['hello'], 'en', 'tr', { words: ['hel', 'lo'] });
+    assert.deepEqual([r3.res, r3.parts], [['merhaba'], undefined]);
+
+    const P = (a) => parseParts(JSON.stringify({ parts: a }), 10);
+    assert.equal(P([{ to: 5, tr: 'a' }, { to: 5, tr: 'b' }]), null, 'artmayan numara');
+    assert.equal(P([{ to: 12, tr: 'a' }]), null, 'taşan numara');
+    assert.equal(P([{ to: 4, tr: 'a' }]), null, 'eksik son');
+    assert.equal(P([{ to: 7, tr: 'a' }])[0].to, 9, 'son birkaç kelime eksikse uzar');
+    assert.deepEqual(P([{ to: 3, tr: '' }, { to: 9, tr: 'b', end: true }]), [{ to: 9, tr: 'b', end: true }]);
+    assert.equal(parseParts('çöp', 10), null);
+    assert.equal(parseParts(JSON.stringify({ parts: [{ to: 99, tr: 'a' }] }), 100), null, 'aşırı uzun parça');
+    reset(); store = {}; syncStore = {};
+  }
+
+  // 46) Özet, hedef dille istenince terim listesi verir; başka dilde yeniden sorulur
+  {
+    reset(); store = { geminiKey: 'k' }; syncStore = { engine: 'gemini' };
+    let k = 0;
+    plan = { 'generativelanguage.googleapis.com': () => { k++; return json(200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ topic: 'TS', domain: 'tech', tone: 'calm', terms: [{ src: 'type', dst: 'tür' }, { src: 'React', dst: 'React' }] }) }] } }] }); } };
+    const a = await summarizeVideo('TermVid1234', { title: 'T' }, ['x'], 'tr');
+    assert.deepEqual(a.terms, [{ src: 'type', dst: 'tür' }, { src: 'React', dst: 'React' }]);
+    assert.ok(/Terms: type, React/.test(a.summary), a.summary);
+    assert.deepEqual((await summarizeVideo('TermVid1234', { title: 'T' }, ['x'], 'tr')).terms, a.terms);
+    assert.equal(k, 1);
+    await summarizeVideo('TermVid1234', { title: 'T' }, ['x'], 'de');
+    assert.equal(k, 2);
+    reset(); store = {}; syncStore = {};
+  }
+
+  console.log('46/46 motor testi geçti');
 })().catch((e) => { console.error('BAŞARISIZ:', e.message); process.exit(1); });

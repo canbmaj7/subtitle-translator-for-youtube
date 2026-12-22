@@ -3,7 +3,7 @@
 // Kayıtlar yalnızca bu cihazda kalır; anahtar veya video bilgisi içermez.
 (() => {
   const ns = (globalThis.YTR = globalThis.YTR || {});
-  const VERSION = 2; // istem/biçim değişince artır: eski kayıtlar kullanılmaz
+  const VERSION = 3; // istem/biçim değişince artır: eski kayıtlar kullanılmaz
   const PREFIX = 'tc' + VERSION + ':';
   const INDEX = 'tcIndex' + VERSION;
   const MAX_ENTRIES = 500;
@@ -58,9 +58,12 @@
 
   // Google ile çevrilmiş kayıt, yapay zekâ motoru kullanılabilecekken kullanılmaz (kalite).
   // Kullanıcı açıkça gemini/groq/custom seçtiyse başka motorun kaydı kullanılmaz.
-  function usable(entry, lines, wantAI, enginePref) {
-    if (!entry || !Array.isArray(entry.res) || entry.res.length !== lines.length) return false;
-    if (entry.res.some((x) => typeof x !== 'string')) return false;
+  // parts: modelin böldüğü kayıt; kelime sayısı bugünküyle aynı olmalı
+  function usable(entry, lines, wantAI, enginePref, wordCount) {
+    if (!entry || !Array.isArray(entry.res)) return false;
+    if (entry.parts) {
+      if (!Array.isArray(entry.parts) || !entry.parts.length || entry.parts[entry.parts.length - 1].to !== wordCount - 1) return false;
+    } else if (entry.res.length !== lines.length || entry.res.some((x) => typeof x !== 'string')) return false;
     const pref = typeof enginePref === 'string' ? enginePref.toLowerCase() : '';
     const eng = typeof entry.engine === 'string' ? entry.engine.toLowerCase() : '';
     if (pref === 'gemini' || pref === 'groq' || pref === 'custom') {
@@ -73,23 +76,23 @@
   function createCache(store, maxEntries = MAX_ENTRIES) {
     let queue = Promise.resolve(); // dizin okuma-değiştirme-yazma sırası
 
-    async function get(lines, sl, tl, wantAI, variant = '', enginePref = '') {
+    async function get(lines, sl, tl, wantAI, variant = '', enginePref = '', wordCount = 0) {
       if (!lines || !lines.length) return null;
       const key = keyFor(lines, sl, tl, variant);
       const data = await store.get(key);
       const entry = data && data[key];
-      if (!usable(entry, lines, wantAI, enginePref)) return null;
-      return { res: entry.res.slice(), engine: entry.engine };
+      if (!usable(entry, lines, wantAI, enginePref, wordCount)) return null;
+      return { res: entry.res.slice(), engine: entry.engine, ...(entry.parts ? { parts: entry.parts } : {}) };
     }
 
-    function put(lines, sl, tl, res, engine, variant = '') {
-      if (!lines || !lines.length || !Array.isArray(res) || res.length !== lines.length) return Promise.resolve();
+    function put(lines, sl, tl, res, engine, variant = '', parts = null) {
+      if (!lines || !lines.length || !Array.isArray(res) || (!parts && res.length !== lines.length)) return Promise.resolve();
       const key = keyFor(lines, sl, tl, variant);
       queue = queue.then(async () => {
         const idx = ((await store.get(INDEX))[INDEX] || []).filter((k) => k !== key);
         idx.push(key);
         const drop = idx.length > maxEntries ? idx.splice(0, idx.length - maxEntries) : [];
-        await store.set({ [key]: { res, engine: engine || '' }, [INDEX]: idx });
+        await store.set({ [key]: { res, engine: engine || '', ...(parts ? { parts } : {}) }, [INDEX]: idx });
         if (drop.length) await store.remove(drop);
       }).catch(() => {});
       return queue;
@@ -100,7 +103,14 @@
       if (idx.length) await store.remove(idx.concat(INDEX));
     }
 
-    return { get, put, clear };
+    // Eski biçimdeki kayıtlar artık okunmaz, yer kaplamasın
+    async function purgeOld() {
+      const old = 'tcIndex' + (VERSION - 1);
+      const idx = (await store.get(old))[old];
+      if (Array.isArray(idx)) await store.remove(idx.concat(old));
+    }
+
+    return { get, put, clear, purgeOld };
   }
 
   // Kullanıcının yapay zekâ motoru kullanabilir durumda olup olmadığı (anahtarın kendisi okunmaz)
@@ -123,6 +133,7 @@
         set: (o) => s.set(o),
         remove: (k) => s.remove(k),
       });
+      cache.purgeOld().catch(() => {});
       return cache;
     };
     return async (lines, ctx) => {
@@ -139,12 +150,12 @@
           ]);
           const enginePref = String(sy.engine || 'auto').toLowerCase();
           wantAI = wantsAI(enginePref, lo.keyStatus);
-          const hit = langs.fresh ? null : await c.get(lines, sl, tl, wantAI, variant, enginePref);
-          if (hit) return { ok: true, res: hit.res, engine: hit.engine, cached: true };
+          const hit = langs.fresh ? null : await c.get(lines, sl, tl, wantAI, variant, enginePref, ctx && ctx.words ? ctx.words.length : 0);
+          if (hit) return { ok: true, res: hit.res, ...(hit.parts ? { parts: hit.parts } : {}), engine: hit.engine, cached: true };
         } catch (_) { /* önbellek bozuksa normal çeviriye düş */ }
       }
       const resp = await send(lines, ctx);
-      if (c && resp && resp.ok && Array.isArray(resp.res)) c.put(lines, sl, tl, resp.res, resp.engine, variant);
+      if (c && resp && resp.ok && Array.isArray(resp.res)) c.put(lines, sl, tl, resp.res, resp.engine, variant, resp.parts);
       return resp;
     };
   }
