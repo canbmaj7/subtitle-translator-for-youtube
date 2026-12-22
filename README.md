@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/store/assets/edge-logo-300.png" width="96" alt="">
+<img src="extension/icons/icon.svg" width="96" alt="">
 
 # Subtitle Translator for YouTube
 
