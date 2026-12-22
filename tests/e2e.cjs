@@ -100,7 +100,7 @@ async function routes(ctx, counters, geminiHandler) {
 }
 
 // Senaryo başına test sayısı. `node tests/e2e.cjs D` yalnızca D'yi koşar (paralel koşum için)
-const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6, G: 3, H: 3 };
+const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6, G: 3, H: 5 };
 const picked = process.argv.slice(2).join('').toUpperCase();
 const want = (k) => !picked || picked.includes(k);
 
@@ -412,6 +412,25 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
       await page.goto('https://www.youtube.com/watch?v=vid12345678');
       await until(() => overlayText(page).then((t) => t.includes('TR:React')), 15000, 'çeviri');
       await page.locator('.ytr-btn').click({ button: 'right' });
+
+      // 0) YouTube kendi çevirisini de isterse (CC kapat/aç, çift altyazı) bizimki çalışmayı sürdürür
+      await page.evaluate(() => fetch('/api/timedtext?v=vid12345678&lang=en&tlang=tr&fmt=json3').then((r) => r.text()));
+      await wait(700);
+      assert.ok((await overlayText(page)).includes('TR:React'), 'tlang isteği çeviriyi kapatmamalı');
+      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('ytr-active')), true);
+      passed++;
+
+      // Ters sıra: YouTube'un çevirisi önce gelirse orijinal altyazı gelince yine devreye gireriz
+      const p2 = await ctx.newPage();
+      await p2.goto('https://www.youtube.com/watch?v=vidnone1234');
+      await wait(800);
+      const tt = (q) => p2.evaluate((x) => fetch('/api/timedtext?v=vidnone1234&lang=en&fmt=json3' + x).then((r) => r.text()), q);
+      await tt('&tlang=tr'); await wait(500);
+      assert.equal(await p2.evaluate(() => document.documentElement.classList.contains('ytr-active')), false);
+      await tt('');
+      await until(() => overlayText(p2).then((t) => t.includes('TR:React')), 8000, 'ters sırada çeviri');
+      await p2.close(); await page.bringToFront();
+      passed++;
 
       // 1) Panel altyazıyı kapatmaz
       await wait(300);

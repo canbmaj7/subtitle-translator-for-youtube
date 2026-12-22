@@ -18,12 +18,12 @@
 
   function makeIcon() {
     const svg = document.createElementNS(SVGNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 36 36');
+    svg.setAttribute('viewBox', '4 4 28 28');
     svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
     const setAttrs = (elem, attrs) => { for (const [k, v] of Object.entries(attrs)) elem.setAttribute(k, v); };
     // Altyazı kutusu: açıkken dolu, kapalıyken yalnızca çerçeve
     const box = document.createElementNS(SVGNS, 'rect');
-    setAttrs(box, { x: 5, y: 9, width: 26, height: 18, rx: 4, class: 'ytr-icon-box' });
+    setAttrs(box, { x: 5, y: 8, width: 26, height: 20, rx: 4, class: 'ytr-icon-box' });
     const t = document.createElementNS(SVGNS, 'text');
     setAttrs(t, { x: 18, y: 22.2, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 700, 'font-family': 'Roboto, Arial, sans-serif', class: 'ytr-icon-text' });
     t.textContent = 'TR';

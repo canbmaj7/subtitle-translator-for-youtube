@@ -420,6 +420,10 @@
     const srcBase = baseLang(lang);
     const tlangBase = tlang ? baseLang(tlang) : null;
 
+    // CC kapatılıp açılınca YouTube çift altyazı için kendi çevirisini de ister: bu videoda zaten
+    // çalışıyorsak kenara çekilme (YouTube'unki gizli kalır)
+    if (tlang && state.key && state.key.startsWith(v + '|')) return;
+
     // Kaynak dil veya YouTube'un kendi tlang çevirisi hedefe eşitse karışma
     if ((!tlang && srcBase === targetBase) || (tlang && (tlang === target || tlangBase === targetBase))) {
       stopEnsure();

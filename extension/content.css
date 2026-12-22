@@ -42,7 +42,7 @@ html.ytr-active .ytp-caption-window-container { opacity: 0 !important; pointer-e
   display: inline-flex !important; align-items: center; justify-content: center;
   outline: none; cursor: pointer;
 }
-.ytr-btn svg { width: 36px; height: 36px; }
+.ytr-btn svg { width: 28px; height: 28px; }
 .ytr-icon-box { fill: none; stroke: currentColor; stroke-width: 2; }
 .ytr-icon-text { fill: currentColor; }
 .ytr-btn.ytr-on .ytr-icon-box { fill: #FFC53D; stroke: #FFC53D; }

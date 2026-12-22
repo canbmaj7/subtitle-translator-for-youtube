@@ -1714,6 +1714,17 @@ const reset = () => {
     assert.equal(q, 'bank');
     assert.equal(storageWrites.length, 0);
     assert.deepEqual(await ask({ type: 'lookup', word: '  ' }), { ok: false });
+
+    // Yapay zekâ motoru sözlük istemi alır: cümle bağlamdır, çevrilecek satır değildir
+    reset(); store = { geminiKey: 'k' }; syncStore = { engine: 'gemini' };
+    let sent = null;
+    plan = { 'generativelanguage.googleapis.com': (_u, o) => {
+      sent = JSON.parse(o.body);
+      return json(200, { candidates: [{ content: { parts: [{ text: '{"translations":["-den daha"]}' }] } }] });
+    } };
+    assert.deepEqual(await ask({ type: 'lookup', word: 'than', sentence: 'better than implicit', sl: 'en', tl: 'tr' }), { ok: true, text: '-den daha' });
+    assert.deepEqual(JSON.parse(sent.contents[0].parts[0].text), { word: 'than', sentence: 'better than implicit' });
+    assert.ok(/bilingual dictionary/.test(JSON.stringify(sent)), 'sözlük istemi kullanılmalı');
     reset(); store = {};
   }
 
