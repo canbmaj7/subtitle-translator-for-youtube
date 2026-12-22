@@ -1,6 +1,6 @@
 # Firefox Add-ons (AMO) — Submission Guide
 
-**Status (2026-12-23):** v0.8.0 live on [Firefox Add-ons (AMO)](https://addons.mozilla.org/addon/subtitle-translator-youtube/).
+**Status (2026-12-23):** v0.9.0 submitted (v0.8.0 live) on [Firefox Add-ons (AMO)](https://addons.mozilla.org/addon/subtitle-translator-youtube/).
 
 - Account: https://addons.mozilla.org/developers/ (free, requires a Firefox account)
 - Package: `node scripts/build-firefox.cjs` → `dist/subtitle-translator-<version>-firefox.zip` (Firefox 140+)
