@@ -37,6 +37,10 @@ The extension stores preferences in `chrome.storage.sync` and API keys in `chrom
 - Redesigned panel and settings: cleaner look, language search, and the subtitle stays visible while you change its appearance.
 - Fixed: the translation no longer switches off when YouTube shows its own dual captions or CC is toggled.
 - Fixed: subtitles no longer disappear after rewinding a few seconds.
+- Fixed: when Google Translate limited requests, the extension reported a connection error and gave up. It now waits and tries again on its own, also after a lost connection.
+- If the browser blocks access to the translation service, the message now says so.
+- The option to show the original line above or below the translation is now on the main panel page.
+- Fixed: opening the language list or following the transcript could scroll the YouTube page.
 
 ## What Changed in 0.7.0 (Release Notes)
 - Fixed Groq translation: the previous Groq model was retired; the extension now uses current models with an automatic fallback.
