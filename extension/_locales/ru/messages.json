@@ -371,7 +371,7 @@
     "description": "Detailed key status badge in popup when host permission is missing"
   },
   "issuePermission": {
-    "message": "Разрешение на доступ к URL пользовательского эндпоинта не предоставлено.",
+    "message": "Браузер блокирует доступ к службе перевода. Разрешите его в настройках разрешений расширения.",
     "description": "Error message when custom host permission is not granted"
   },
   "issueEndpointHttps": {

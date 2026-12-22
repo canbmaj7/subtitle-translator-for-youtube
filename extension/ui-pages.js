@@ -166,6 +166,8 @@
     statusBox.append(statusRow, progBar, note);
 
     const chkOrig = makeCheckboxRow(ns.t('rowShowOriginal'), null, (v) => setSetting('showOriginal', v));
+    // Satır sırası: yalnızca orijinal metin görünürken
+    const origPos = makeSegment(ns.t('rowOrigPosition'), [['above', ns.t('origPosAbove')], ['below', ns.t('origPosBelow')]], (id) => setSetting('origPosition', id));
     const chkLearn = makeCheckboxRow(ns.t('rowLearnMode'), ns.t('descLearnMode'), (v) => setSetting('learnMode', v));
     const navLang = makeNavRow(ns.t('rowTargetLang'), 'lang', showPage);
     const navEng = makeNavRow(ns.t('navEngine'), 'engine', showPage);
@@ -191,7 +193,7 @@
 
     pMain.append(
       chkEnabled.row, statusBox,
-      navLang.row, chkOrig.row, chkLearn.row, el('div', 'ytr-sep'),
+      navLang.row, chkOrig.row, origPos.row, chkLearn.row, el('div', 'ytr-sep'),
       navTrans.row, navApp.row, navEng.row, footer
     );
     pages.main = pMain;
@@ -294,6 +296,7 @@
     function refreshPages(target, enginePref) {
       const s = getSettings(), loc = getLocalState();
       chkEnabled.setChecked(!!s.enabled); chkOrig.setChecked(!!s.showOriginal); chkWait.setChecked(!!s.waitForTranslation); chkLearn.setChecked(!!s.learnMode);
+      origPos.row.hidden = !(s.showOriginal || s.learnMode); origPos.setValue(s.origPosition === 'above' ? 'above' : 'below');
       navLang.val.textContent = getTargetName(target); navEng.val.textContent = ns.t(engineLabelKey(enginePref));
       const trData = (ns.getTranscript && ns.getTranscript()) || {};
       const trCount = Array.isArray(trData.sentences) ? trData.sentences.length : 0;
@@ -329,7 +332,7 @@
       if (isOpen && pageId === 'lang') {
         langSearch.value = ''; filterLangs();
         const sel = Object.values(langItems).find((i) => i.classList.contains('ytr-selected'));
-        if (sel) sel.scrollIntoView({ block: 'center' });
+        if (sel) ns.scrollInList(langList, sel, true);
       }
       if (transSub.setActive) transSub.setActive(Boolean(isOpen && pageId === 'transcript'));
     }

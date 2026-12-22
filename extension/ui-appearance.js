@@ -165,9 +165,6 @@
 
     colorRow.append(el('span', 'ytr-row-label', ns.t('rowTextColor')), colorGroup);
 
-    const pos = makeSegment(ns.t('rowOrigPosition'), [['above', ns.t('origPosAbove')], ['below', ns.t('origPosBelow')]], (id) => setSetting('origPosition', id));
-    pos.row.classList.add('ytr-stack');
-
     const backRow = makeBackHeader
       ? makeBackHeader(ns.t('navAppearance'), () => showPage('main'))
       : el('div', 'ytr-row ytr-back-row', ns.t('navAppearance'));
@@ -181,7 +178,7 @@
     resetPos.addEventListener('click', (e) => { e.stopPropagation(); setSetting('posY', 0); });
     dragRow.append(dragText, resetPos);
 
-    page.append(backRow, sizeSlider.wrap, bgSlider.wrap, colorRow, pos.row, el('div', 'ytr-sep'), dragRow);
+    page.append(backRow, sizeSlider.wrap, bgSlider.wrap, colorRow, el('div', 'ytr-sep'), dragRow);
 
     function refresh() {
       resetPos.disabled = !(getSettings && Number((getSettings() || {}).posY) > 0);
@@ -193,7 +190,6 @@
         b.classList.toggle('ytr-selected', active);
         b.setAttribute('aria-checked', String(active));
       }
-      pos.setValue(app.origPosition);
     }
 
     return { page, refresh };

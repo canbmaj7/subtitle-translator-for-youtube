@@ -1741,5 +1741,32 @@ const reset = () => {
     reset(); store = {};
   }
 
-  console.log('42/42 motor testi geçti');
+  // 43) Google doğrulama sayfasına yönlendirirse "ağ" değil "kota" sayılır ve 60 sn beklenir
+  for (const resp of [
+    { ok: false, status: 0, type: 'opaqueredirect', headers: { get: () => null }, text: async () => '', json: async () => { throw new TypeError('x'); } },
+    { ok: true, status: 200, type: 'basic', headers: { get: () => 'text/html; charset=utf-8' }, text: async () => '<html>', json: async () => { throw new SyntaxError('x'); } },
+  ]) {
+    reset(); store = {}; syncStore = { engine: 'auto' };
+    let opts = null;
+    plan = { 'translate.googleapis.com': (_u, o) => { opts = o; return resp; } };
+    const t0 = Date.now();
+    await assert.rejects(translate(['a'], 'en', 'tr'), (e) => e.code === 'quota' && e.retryAfterMs > 50000 && e.retryAfterMs <= 60000);
+    assert.equal(opts.redirect, 'manual');
+    assert.ok(cooldown.Google >= t0 + 59000);
+  }
+
+  // 44) Ağ hatasında site izni kapalıysa neden "izin" olarak bildirilir
+  {
+    const old = chrome.permissions;
+    for (const [allowed, code] of [[true, 'network'], [false, 'permission']]) {
+      reset(); store = {}; syncStore = { engine: 'google' };
+      chrome.permissions = { contains: async () => allowed };
+      plan = { 'translate.googleapis.com': () => { throw new TypeError('NetworkError when attempting to fetch resource.'); } };
+      await assert.rejects(translate(['a'], 'en', 'tr'), (e) => e.code === code);
+    }
+    chrome.permissions = old;
+    reset(); store = {};
+  }
+
+  console.log('44/44 motor testi geçti');
 })().catch((e) => { console.error('BAŞARISIZ:', e.message); process.exit(1); });

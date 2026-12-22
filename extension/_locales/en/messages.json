@@ -371,7 +371,7 @@
     "description": "Detailed key status badge in popup when host permission is missing"
   },
   "issuePermission": {
-    "message": "Permission to access the custom endpoint URL was not granted.",
+    "message": "The browser is blocking access to the translation service. Allow it in the extension's permissions.",
     "description": "Error message when custom host permission is not granted"
   },
   "issueEndpointHttps": {

@@ -371,7 +371,7 @@
     "description": "Detailed key status badge in popup when host permission is missing"
   },
   "issuePermission": {
-    "message": "L'autorisation d'accéder à l'URL du point de terminaison personnalisé n'a pas été accordée.",
+    "message": "Le navigateur bloque l'accès au service de traduction. Autorisez-le dans les autorisations de l'extension.",
     "description": "Error message when custom host permission is not granted"
   },
   "issueEndpointHttps": {

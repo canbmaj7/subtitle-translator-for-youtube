@@ -371,7 +371,7 @@
     "description": "Detailed key status badge in popup when host permission is missing"
   },
   "issuePermission": {
-    "message": "Berechtigung für den Zugriff auf die benutzerdefinierte Endpunkt-URL wurde nicht erteilt.",
+    "message": "Der Browser blockiert den Zugriff auf den Übersetzungsdienst. Erlaube ihn in den Berechtigungen der Erweiterung.",
     "description": "Error message when custom host permission is not granted"
   },
   "issueEndpointHttps": {

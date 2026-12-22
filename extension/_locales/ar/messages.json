@@ -371,7 +371,7 @@
     "description": "Detailed key status badge in popup when host permission is missing"
   },
   "issuePermission": {
-    "message": "لم يتم منح إذن الوصول إلى عنوان URL المخصص لنقطة النهاية.",
+    "message": "يمنع المتصفح الوصول إلى خدمة الترجمة. اسمح به من أذونات الإضافة.",
     "description": "Error message when custom host permission is not granted"
   },
   "issueEndpointHttps": {

@@ -371,7 +371,7 @@
     "description": "Detailed key status badge in popup when host permission is missing"
   },
   "issuePermission": {
-    "message": "No se concedió permiso para acceder a la URL del extremo personalizado.",
+    "message": "El navegador bloquea el acceso al servicio de traducción. Permítelo en los permisos de la extensión.",
     "description": "Error message when custom host permission is not granted"
   },
   "issueEndpointHttps": {

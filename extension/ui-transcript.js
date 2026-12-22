@@ -2,6 +2,15 @@
 (() => {
   const ns = (globalThis.YTR = globalThis.YTR || {});
 
+  // Öğeyi yalnızca listenin içinde görünür yapar (scrollIntoView arkadaki YouTube sayfasını da kaydırıyor)
+  ns.scrollInList = (list, item, center) => {
+    if (!list || !item || !list.getBoundingClientRect || !item.getBoundingClientRect) return;
+    const l = list.getBoundingClientRect(), r = item.getBoundingClientRect();
+    if (center) list.scrollTop += r.top - l.top - (l.height - r.height) / 2;
+    else if (r.top < l.top) list.scrollTop -= l.top - r.top;
+    else if (r.bottom > l.bottom) list.scrollTop += Math.min(r.bottom - l.bottom, r.top - l.top);
+  };
+
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -175,8 +184,8 @@
       if (activeIdx >= 0 && rowNodes[activeIdx]) {
         const node = rowNodes[activeIdx].el;
         node.classList.add('ytr-trans-active');
-        if (!(searchInput.value || '').trim() && !node.hidden && node.scrollIntoView) {
-          node.scrollIntoView({ block: 'nearest' });
+        if (!(searchInput.value || '').trim() && !node.hidden) {
+          ns.scrollInList(listEl, node);
         }
       }
     }

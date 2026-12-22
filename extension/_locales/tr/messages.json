@@ -371,7 +371,7 @@
     "description": "Detailed key status badge in popup when host permission is missing"
   },
   "issuePermission": {
-    "message": "Özel uç nokta URL'sine erişim izni verilmedi.",
+    "message": "Tarayıcı, çeviri hizmetine erişimi engelliyor. Eklentinin izinlerinden erişime izin verin.",
     "description": "Error message when custom host permission is not granted"
   },
   "issueEndpointHttps": {

@@ -539,6 +539,21 @@
     } catch (_) {}
   }
 
+  // Geçici hatada (kota, ağ) kullanıcıya bırakmadan dakikada bir yeniden dener
+  let autoRetryTimer = 0;
+  function scheduleAutoRetry() {
+    if (autoRetryTimer) return;
+    autoRetryTimer = setTimeout(() => {
+      autoRetryTimer = 0;
+      if (!scheduler) return;
+      const p = scheduler.getProgress();
+      if (!p.failed) return;
+      if (settings.enabled && !ccOff && !document.hidden && !p.active) scheduler.retryFailed();
+      else scheduleAutoRetry();
+    }, 60000);
+  }
+  window.addEventListener('online', () => { if (scheduler && settings.enabled) scheduler.retryFailed(); });
+
   // Ham olaylardan cümle ve çeviri akışını başlatır
   function process(fresh = false) {
     const curGen = ++state.gen;
@@ -611,6 +626,7 @@
         onProgress: (p) => {
           state.progress = p;
           if (YTR.setProgress) YTR.setProgress(p);
+          if (p.failed) scheduleAutoRetry();
           if (!p.active && YTR.onTranscriptUpdate) YTR.onTranscriptUpdate(); // "Tümünü çevir" düğmesi hatada kilitli kalmasın
         },
       });

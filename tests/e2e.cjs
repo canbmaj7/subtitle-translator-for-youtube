@@ -100,7 +100,7 @@ async function routes(ctx, counters, geminiHandler) {
 }
 
 // Senaryo başına test sayısı. `node tests/e2e.cjs D` yalnızca D'yi koşar (paralel koşum için)
-const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6, G: 4, H: 5 };
+const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6, G: 4, H: 6 };
 const picked = process.argv.slice(2).join('').toUpperCase();
 const want = (k) => !picked || picked.includes(k);
 
@@ -453,8 +453,18 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
       assert.ok(line.x + line.width <= panel.x, `altyazı panelin altında kalmamalı: ${line.x + line.width} > ${panel.x}`);
       passed++;
 
-      // 2) Dil araması süzer, seçim uygulanır
+      // Orijinal satırın yeri ana panelden değişir; orijinal kapalıyken seçenek görünmez
+      const posRow = page.locator('.ytr-panel .ytr-quality-row', { hasText: 'Above' });
+      assert.equal(await posRow.isVisible(), false);
+      await page.locator('.ytr-panel .ytr-row', { hasText: 'Show original text' }).click();
+      await posRow.getByText('Above translation').click();
+      await until(() => overlayText(page).then((t) => t.indexOf('React') === 0 && t.includes('TR:React')), 3000, 'orijinal üstte');
+      passed++;
+
+      // 2) Dil araması süzer, seçim uygulanır; sayfa açılırken arkadaki sayfa kaymaz
+      await page.evaluate(() => { document.body.style.height = '3000px'; });
       await page.locator('[data-subpage="lang"]').click();
+      assert.equal(await page.evaluate(() => scrollY), 0, 'arka sayfa kaymamalı');
       await page.locator('.ytr-lang-list').locator('xpath=..').locator('.ytr-search-input').fill('deutsch');
       assert.equal(await page.locator('.ytr-lang-list .ytr-row:visible').count(), 1);
       await page.locator('.ytr-lang-list .ytr-row:visible').click();

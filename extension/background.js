@@ -27,6 +27,7 @@ const config = {
   gtxMinIntervalMs: 150,
   gtxMaxConcurrent: 2,
   gtxCooldownMs: 20000,
+  gtxBlockMs: 60000, // Google "olağan dışı trafik" sayfasına yönlendirdiğinde
   gtxMaxDepth: 6,
   sleep: (ms) => new Promise((ok) => setTimeout(ok, ms)),
 };
@@ -120,6 +121,18 @@ async function checkHostPermission(urlStr) {
   } catch (_) {
     return false;
   }
+}
+
+const ENGINE_HOSTS = {
+  Google: 'https://translate.googleapis.com',
+  Gemini: 'https://generativelanguage.googleapis.com',
+  Groq: 'https://api.groq.com',
+};
+
+// Firefox'ta site izni sonradan kapatılabilir; istek o zaman ağ hatası gibi görünür
+async function refineCode(name, code) {
+  if (code !== 'network' || !ENGINE_HOSTS[name]) return code;
+  return (await checkHostPermission(ENGINE_HOSTS[name])) ? code : 'permission';
 }
 
 // Hata nesnesini güvenli, anahtar sızdırmayan durum koduna çevirir
@@ -807,7 +820,14 @@ async function gtx(lines, sl, tl) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), config.gtxTimeoutMs);
     try {
-      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: ctrl.signal });
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: ctrl.signal, redirect: 'manual' });
+      // Çok istekte Google doğrulama sayfasına yönlendirir. İzlenirse CORS hatası olur, "bağlantı yok" sanılır
+      const html = r.ok && r.headers && r.headers.get && /text\/html/i.test(r.headers.get('content-type') || '');
+      if (r.type === 'opaqueredirect' || (r.status >= 300 && r.status < 400) || html) {
+        cooldown.Google = nowMs() + config.gtxBlockMs;
+        cooldownCode.Google = 'quota';
+        throw new HttpError(429, 'blocked');
+      }
       if (!r.ok) {
         if (r.status === 429) {
           cooldown.Google = nowMs() + (config.gtxCooldownMs || 20000);
@@ -1132,11 +1152,11 @@ async function translate(lines, sl, tl, ctx) {
       if (prov) await reflectKeyState(prov, 'valid', key);
       return { res, engine: name, issues, errors: issues.map((i) => i.engine + ': ' + i.code) };
     } catch (e) {
-      const code = classifyError(e);
+      const code = await refineCode(name, classifyError(e));
       const st = e instanceof HttpError ? e.status : 0;
       if (name === 'Google') {
         if (code === 'quota' || code === 'server' || st === 429 || (st >= 500 && st < 600)) {
-          cooldown.Google = nowMs() + (config.gtxCooldownMs || 20000);
+          cooldown.Google = Math.max(cooldown.Google || 0, nowMs() + (config.gtxCooldownMs || 20000));
           cooldownCode.Google = (code === 'quota' || st === 429) ? 'quota' : 'server';
         }
       } else if (code !== 'mismatch') {
