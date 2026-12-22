@@ -1,6 +1,6 @@
 # Store Listing (Chrome Web Store / Edge Add-ons / Firefox AMO)
 
-**Status (2026-11-11):** Firefox 0.6.0 approved and live; Edge 0.6.0 submitted (in review, 0.5.1 still live). v0.7.0 is prepared in the repository, not submitted yet.
+**Status (2026-11-11):** Firefox 0.6.0 approved and live; Edge 0.6.0 submitted (in review, 0.5.1 still live). v0.7.0 and v0.8.0 are prepared in the repository, not submitted yet.
 
 ## Name
 - en: Subtitle Translator for YouTube
@@ -45,6 +45,11 @@ Translate the captions of the YouTube video being watched into the user's chosen
 ## Promotional Assets
 - Screenshots (1280×800): minimum 1, up to 5 (`docs/store/assets/edge-*.png`)
 - Small promo tile (440×280): `docs/store/assets/edge-promo-440x280.png`; large promo tile (1400×560, optional)
+
+## What Changed in 0.8.0 (Release Notes)
+- New language learning mode: click any word of the original subtitle to see its meaning. Keys A / S / D jump to the previous, current and next sentence.
+- Drag the subtitle up or down on the video to move it. Reset the position on the Appearance page.
+- Fixed: subtitles no longer disappear after rewinding a few seconds.
 
 ## What Changed in 0.7.0 (Release Notes)
 - Fixed Groq translation: the previous Groq model was retired; the extension now uses current models with an automatic fallback.

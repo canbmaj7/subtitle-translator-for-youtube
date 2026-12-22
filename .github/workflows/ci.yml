@@ -27,6 +27,7 @@ jobs:
           node tests/cache.test.cjs
           node tests/channel.test.cjs
           node tests/wait.test.cjs
+          node tests/learn.test.cjs
 
       - name: Run store checks
         run: node scripts/check-store.cjs

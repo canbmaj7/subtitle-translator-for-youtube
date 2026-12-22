@@ -4,12 +4,27 @@
 html.ytr-active .ytp-caption-window-container { opacity: 0 !important; pointer-events: none !important; }
 
 #ytr-overlay {
-  position: absolute; left: 0; right: 0; bottom: 64px; z-index: 60;
+  position: absolute; left: 0; right: 0; bottom: max(var(--ytr-pos, 0%), 64px); z-index: 60;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   pointer-events: none; text-align: center; padding: 0 8%;
   transition: bottom .15s ease;
 }
-.ytp-autohide #ytr-overlay { bottom: 28px; }
+.ytp-autohide #ytr-overlay { bottom: max(var(--ytr-pos, 0%), 28px); }
+#ytr-overlay .ytr-line { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; }
+#ytr-overlay.ytr-dragging { transition: none; }
+#ytr-overlay.ytr-dragging .ytr-line { cursor: grabbing; outline: 1px dashed #FFC53D; }
+
+/* Dil öğrenme modu */
+#ytr-overlay .ytr-line.ytr-learn { font-size: .92em; font-style: normal; opacity: 1; color: #ECE7DC; }
+.ytr-word { cursor: pointer; border-radius: 2px; }
+.ytr-word:hover, .ytr-word.ytr-word-on { background: #FFC53D; color: #121214; }
+.ytr-word-tip {
+  position: absolute; z-index: 72; max-width: 260px; box-sizing: border-box; padding: 5px 10px;
+  background: #121214; color: #ECE7DC; border: 1px solid #2C2C30; border-top: 2px solid #FFC53D; border-radius: 3px;
+  font: 500 15px/1.35 system-ui, -apple-system, sans-serif; text-align: center; overflow-wrap: anywhere;
+}
+.ytr-drag-hint { padding: 0 14px 6px; }
+.ytr-reset-pos { display: block; width: calc(100% - 24px); margin: 0 12px 6px; }
 #ytr-overlay .ytr-line {
   background: rgba(18, 18, 20, var(--ytr-bg-alpha, .78)); color: var(--ytr-color, #ECE7DC);
   padding: 4px 10px; border-radius: 2px;

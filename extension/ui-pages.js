@@ -161,6 +161,7 @@
     // Dil Sayfası
     const pLang = el('div', 'ytr-page'); pLang.hidden = true;
     const chkOrig = makeCheckboxRow(ns.t('rowShowOriginal'), null, (v) => setSetting('showOriginal', v));
+    const chkLearn = makeCheckboxRow(ns.t('rowLearnMode'), ns.t('descLearnMode'), (v) => setSetting('learnMode', v));
     const chkWait = makeCheckboxRow(ns.t('rowWaitForTranslation'), ns.t('descWaitForTranslation'), (v) => setSetting('waitForTranslation', v));
     const langList = el('div', 'ytr-lang-list');
     const langItems = {};
@@ -181,7 +182,7 @@
       langList.appendChild(item);
       langItems[code] = item;
     }
-    pLang.append(makeBackHeader(ns.t('navLanguage'), () => showPage('main')), chkOrig.row, chkWait.row, el('div', 'ytr-section-label', ns.t('rowTargetLang')), langList);
+    pLang.append(makeBackHeader(ns.t('navLanguage'), () => showPage('main')), chkOrig.row, chkLearn.row, chkWait.row, el('div', 'ytr-section-label', ns.t('rowTargetLang')), langList);
     pages.lang = pLang;
 
     // Çeviri Motoru Sayfası
@@ -251,7 +252,7 @@
 
     function refreshPages(target, enginePref) {
       const s = getSettings(), loc = getLocalState();
-      chkEnabled.setChecked(!!s.enabled); chkOrig.setChecked(!!s.showOriginal); chkWait.setChecked(!!s.waitForTranslation);
+      chkEnabled.setChecked(!!s.enabled); chkOrig.setChecked(!!s.showOriginal); chkWait.setChecked(!!s.waitForTranslation); chkLearn.setChecked(!!s.learnMode);
       navLang.val.textContent = getTargetName(target); navEng.val.textContent = ns.t(engineLabelKey(enginePref));
       const trData = (ns.getTranscript && ns.getTranscript()) || {};
       const trCount = Array.isArray(trData.sentences) ? trData.sentences.length : 0;

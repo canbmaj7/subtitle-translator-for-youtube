@@ -1,12 +1,12 @@
 # Microsoft Edge Add-ons — Submission Guide
 
-**Status (2026-11-11):** v0.6.0 submitted and in review (v0.5.1 still live) on [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ohhflleelfaobkbkajkcbdofhmonokfh). v0.7.0 is prepared in the repository, not submitted yet.
+**Status (2026-11-11):** v0.6.0 submitted and in review (v0.5.1 still live) on [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ohhflleelfaobkbkajkcbdofhmonokfh). v0.7.0 and v0.8.0 are prepared in the repository, not submitted yet.
 
 - Account: https://partner.microsoft.com/dashboard/microsoftedge (free registration for the Edge Developer Program using a Microsoft account)
 - Package: `bash scripts/package.sh` → `dist/subtitle-translator-<version>.zip` (same package as Chrome; Edge accepts the MV3 manifest directly)
 
 ## Submission / Update Steps
-1. Partner Center → Edge → Select the extension (or "Create new extension" for new submission) → upload the package `dist/subtitle-translator-0.7.0.zip`.
+1. Partner Center → Edge → Select the extension (or "Create new extension" for new submission) → upload the package `dist/subtitle-translator-0.8.0.zip`.
 2. **Availability:** Public, all markets. **Category:** Productivity (alternative: Entertainment).
 3. **Properties:** Privacy policy URL:
    https://github.com/canbmaj7/subtitle-translator-for-youtube/blob/main/PRIVACY.md
@@ -30,6 +30,11 @@ To test:
 5. In the settings panel, explore the "Appearance" sub-page (font size, opacity, color presets) and the "Transcript" sub-page (search, click-to-seek, copy, and export).
 
 The extension stores preferences in `chrome.storage.sync` and API keys in `chrome.storage.local`; it operates without external servers or analytics. Source: https://github.com/canbmaj7/subtitle-translator-for-youtube
+
+## What Changed in 0.8.0 (Release Notes)
+- New language learning mode: click any word of the original subtitle to see its meaning. Keys A / S / D jump to the previous, current and next sentence.
+- Drag the subtitle up or down on the video to move it. Reset the position on the Appearance page.
+- Fixed: subtitles no longer disappear after rewinding a few seconds.
 
 ## What Changed in 0.7.0 (Release Notes)
 - Fixed Groq translation: the previous Groq model was retired; the extension now uses current models with an automatic fallback.

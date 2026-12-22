@@ -219,6 +219,7 @@ const keysToCheck = [
   'toastTranslationOn', 'toastTranslationOff', 'btnBack',
   'navLanguage', 'navEngine', 'navTranscript', 'navAppearance',
   'noteNoCaptions', 'btnTranslateAll', 'noteCcOff', 'btnRetranslate',
+  'rowLearnMode', 'descLearnMode', 'lookupFailed', 'rowSubtitlePosition', 'dragHint', 'btnResetPosition',
   'rowRepoPrivacy', 'rowFontSize', 'rowBgOpacity',
   'rowTextColor', 'colorWhite', 'colorYellow', 'colorGreen', 'colorCyan',
   'rowOrigPosition', 'origPosAbove', 'origPosBelow',

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "__MSG_extName__",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "minimum_chrome_version": "111",
   "description": "__MSG_extDescription__",
   "permissions": [
@@ -52,6 +52,8 @@
         "meta.js",
         "channel.js",
         "cache.js",
+        "drag.js",
+        "learn.js",
         "ui-appearance.js",
         "ui-transcript.js",
         "ui-pages.js",

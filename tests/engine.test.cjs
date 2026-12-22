@@ -1703,5 +1703,19 @@ const reset = () => {
     reset(); store = {};
   }
 
-  console.log('41/41 motor testi geçti');
+  // 42) lookup: kelime seçili motora gider, cümle Google'a gönderilmez, durum kayıtları değişmez
+  {
+    reset(); store = {}; syncStore = { engine: 'google' };
+    let q = '';
+    plan = { 'translate.googleapis.com': (_u, o) => { q = new URLSearchParams(o.body).get('q'); return json(200, [[['bank', 'bank']]]); } };
+    const ask = (msg) => new Promise((ok) => { handleMessage(msg, null, ok); });
+    storageWrites = [];
+    assert.deepEqual(await ask({ type: 'lookup', word: 'bank', sentence: 'Sit on the bank.', sl: 'en', tl: 'tr' }), { ok: true, text: 'bank' });
+    assert.equal(q, 'bank');
+    assert.equal(storageWrites.length, 0);
+    assert.deepEqual(await ask({ type: 'lookup', word: '  ' }), { ok: false });
+    reset(); store = {};
+  }
+
+  console.log('42/42 motor testi geçti');
 })().catch((e) => { console.error('BAŞARISIZ:', e.message); process.exit(1); });

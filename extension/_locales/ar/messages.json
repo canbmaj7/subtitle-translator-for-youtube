@@ -283,6 +283,30 @@
     "message": "أسفل الترجمة",
     "description": "Original line below translation"
   },
+  "rowLearnMode": {
+    "message": "وضع تعلّم اللغة",
+    "description": "Language learning mode row"
+  },
+  "descLearnMode": {
+    "message": "انقر على كلمة لمعرفة معناها. المفاتيح: A الجملة السابقة، S تكرار، D الجملة التالية",
+    "description": "Learning mode description"
+  },
+  "lookupFailed": {
+    "message": "لم يتم العثور على معنى",
+    "description": "Word popup when no meaning was found"
+  },
+  "rowSubtitlePosition": {
+    "message": "موضع الترجمة",
+    "description": "Subtitle vertical position label"
+  },
+  "dragHint": {
+    "message": "اسحب الترجمة لأعلى أو لأسفل على الفيديو لتحريكها.",
+    "description": "Hint about dragging the subtitle"
+  },
+  "btnResetPosition": {
+    "message": "إعادة تعيين الموضع",
+    "description": "Reset subtitle position button"
+  },
   "searchPlaceholder": {
     "message": "البحث في الترجمات…"
     ,"description": "Placeholder for transcript search input"

@@ -283,6 +283,30 @@
     "message": "Под переводом",
     "description": "Original line below translation"
   },
+  "rowLearnMode": {
+    "message": "Режим изучения языка",
+    "description": "Language learning mode row"
+  },
+  "descLearnMode": {
+    "message": "Нажмите на слово, чтобы узнать значение. Клавиши: A предыдущее, S повтор, D следующее предложение",
+    "description": "Learning mode description"
+  },
+  "lookupFailed": {
+    "message": "Значение не найдено",
+    "description": "Word popup when no meaning was found"
+  },
+  "rowSubtitlePosition": {
+    "message": "Положение субтитров",
+    "description": "Subtitle vertical position label"
+  },
+  "dragHint": {
+    "message": "Перетащите субтитры вверх или вниз по видео, чтобы переместить их.",
+    "description": "Hint about dragging the subtitle"
+  },
+  "btnResetPosition": {
+    "message": "Сбросить положение",
+    "description": "Reset subtitle position button"
+  },
   "searchPlaceholder": {
     "message": "Поиск по субтитрам…",
     "description": "Placeholder for transcript search input"

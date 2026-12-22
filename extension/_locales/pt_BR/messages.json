@@ -283,6 +283,30 @@
     "message": "Abaixo da tradução",
     "description": "Original line below translation"
   },
+  "rowLearnMode": {
+    "message": "Modo de aprendizado",
+    "description": "Language learning mode row"
+  },
+  "descLearnMode": {
+    "message": "Clique em uma palavra para ver o significado. Teclas: A frase anterior, S repetir, D próxima frase",
+    "description": "Learning mode description"
+  },
+  "lookupFailed": {
+    "message": "Significado não encontrado",
+    "description": "Word popup when no meaning was found"
+  },
+  "rowSubtitlePosition": {
+    "message": "Posição da legenda",
+    "description": "Subtitle vertical position label"
+  },
+  "dragHint": {
+    "message": "Arraste a legenda para cima ou para baixo no vídeo para movê-la.",
+    "description": "Hint about dragging the subtitle"
+  },
+  "btnResetPosition": {
+    "message": "Redefinir posição",
+    "description": "Reset subtitle position button"
+  },
   "searchPlaceholder": {
     "message": "Pesquisar legendas…",
     "description": "Placeholder for transcript search input"

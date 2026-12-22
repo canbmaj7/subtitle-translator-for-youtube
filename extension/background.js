@@ -1174,6 +1174,16 @@ function handleMessage(msg, _sender, sendResponse) {
       });
     return true;
   }
+  // Dil öğrenme modu: tek kelime, seçili motorla; cümle yalnızca yapay zekâ motorlarına bağlam olarak gider
+  if (msg && msg.type === 'lookup') {
+    const word = sanitizeMetaField(msg.word, 80);
+    const sentence = sanitizeMetaField(msg.sentence, 400);
+    if (!word) { sendResponse({ ok: false }); return false; }
+    translate([word], msg.sl, msg.tl, { before: sentence ? [sentence] : [] })
+      .then((r) => sendResponse({ ok: true, text: r.res[0] || '' }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
   if (msg && msg.type === 'clearCooldown') {
     clearCooldowns();
     sendResponse({ ok: true });

@@ -15,6 +15,8 @@
     waitForTranslation: false,
     engine: 'auto',
     geminiModel: 'fast',
+    learnMode: false,
+    posY: 0,
   };
 
   const state = {
@@ -55,6 +57,16 @@
     isEnabled: () => !!settings.waitForTranslation,
     getProgress: () => state.progress,
   }) : null;
+
+  const getVideo = () => document.querySelector('#movie_player video');
+  let dragCtrl = null, shownCueStart = null;
+  const learner = YTR.learn.create({
+    getVideo,
+    lookup: async (word, sentence) => {
+      const r = await chrome.runtime.sendMessage({ type: 'lookup', word, sentence, sl: state.sl, tl: YTR.getTarget() });
+      return (r && r.ok && r.text) || '';
+    },
+  });
 
   const getVideoTitle = () => YTR.getVideoTitle(state.videoId, state.playerMeta);
   const getVideoMeta = () => YTR.getVideoMeta(state.videoId, state.playerMeta);
@@ -635,7 +647,20 @@
     const player = document.getElementById('movie_player');
     if (!player) return null;
     let el = document.getElementById('ytr-overlay');
-    if (!el) { el = document.createElement('div'); el.id = 'ytr-overlay'; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'ytr-overlay';
+      dragCtrl = YTR.drag.attach(el, {
+        onStart: () => learner.close(),
+        onDrop: (pos) => setSetting('posY', pos),
+        // Altyazıya tıklamak, videoya tıklamak gibi oynatır/durdurur
+        onClick: (e) => {
+          if (e.target.closest('.ytr-word')) return;
+          const v = getVideo();
+          if (!v) return;
+          if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause();
+        },
+      });
+    }
     const curTarget = currentTarget || settings.target;
     const rtl = YTR.isRtl ? YTR.isRtl(curTarget) : /^(ar|he|fa|ur)/.test(curTarget);
     el.dir = rtl ? 'rtl' : 'ltr';
@@ -654,6 +679,7 @@
     cancelAnimationFrame(state.raf); state.raf = 0;
     if (!settings.enabled) stopEnsure();
     if (waitCtrl) waitCtrl.reset(resumePlayback);
+    learner.close(resumePlayback);
     const el = document.getElementById('ytr-overlay');
     if (el) el.replaceChildren();
     lastShown = null;
@@ -688,10 +714,12 @@
     if (el.dataset.fs !== String(fs)) { el.dataset.fs = fs; el.style.fontSize = fs + 'px'; }
     el.style.setProperty('--ytr-bg-alpha', String(app.bgAlpha));
     el.style.setProperty('--ytr-color', app.colorCss);
+    if (dragCtrl && dragCtrl.isDragging()) return; // sürüklerken satır değişmesin
+    el.style.setProperty('--ytr-pos', YTR.drag.normalizePosY(settings.posY) + '%');
     const t = video.currentTime * 1000;
     lastContentPlayheadMs = t;
     const cues = state.cues;
-    if (state.idx >= cues.length || (cues[state.idx] && cues[state.idx].s > t + 5000)) state.idx = 0;
+    if (state.idx >= cues.length || (cues[state.idx] && cues[state.idx].s > t)) state.idx = 0; // geri sarıldı
     while (state.idx + 1 < cues.length && cues[state.idx + 1].s <= t) state.idx++;
     let cue = cues[state.idx];
     if (cue && !(cue.s <= t && t < cue.e)) cue = null;
@@ -709,24 +737,48 @@
       return;
     }
 
-    const sig = cue ? `${cue.s}|${cue.tr || ''}|${settings.showOriginal}|${app.size}|${app.bgAlpha}|${app.colorCss}|${app.origPosition}|${curTarget}` : null;
+    const sig = cue ? `${cue.s}|${cue.tr || ''}|${settings.showOriginal}|${settings.learnMode}|${app.size}|${app.bgAlpha}|${app.colorCss}|${app.origPosition}|${curTarget}` : null;
     if (sig === lastShown) return;
+    // Kelime balonu açıkken aynı parçayı yeniden çizme (arka planda çeviri gelse de balon kapanmasın)
+    if (learner.isOpen() && cue && cue.s === shownCueStart && settings.learnMode) return;
     lastShown = sig;
+    learner.close();
+    shownCueStart = cue ? cue.s : null;
     el.replaceChildren();
     if (!cue) return;
+    const setOriginal = (node) => {
+      if (!settings.learnMode) { node.textContent = cue.t; return; }
+      node.classList.add('ytr-learn');
+      node.dir = YTR.isRtl(state.sl) ? 'rtl' : 'ltr';
+      learner.fill(node, cue.t, state.sl, state.sl + '>' + curTarget);
+    };
     const line = document.createElement('div');
     line.className = 'ytr-line' + (cue.tr ? '' : ' ytr-pending');
-    line.textContent = cue.tr || cue.t;
-    if (settings.showOriginal && cue.tr) {
+    if (cue.tr) line.textContent = cue.tr; else setOriginal(line);
+    if ((settings.showOriginal || settings.learnMode) && cue.tr) {
       const o = document.createElement('div');
       o.className = 'ytr-line ytr-orig';
-      o.textContent = cue.t;
+      setOriginal(o);
       if (app.origPosition === 'above') el.append(o, line);
       else el.append(line, o);
     } else {
       el.appendChild(line);
     }
   }
+
+  // Dil öğrenme modu kısayolları (A/S/D); YouTube'dan önce yakalanır
+  window.addEventListener('keydown', (e) => {
+    if (!settings.learnMode || !settings.enabled || ccOff || !state.raf || location.pathname !== '/watch' || isAdShowing()) return;
+    const delta = YTR.learn.keyDelta(e);
+    const v = delta === null ? null : getVideo();
+    if (!v) return;
+    const ms = YTR.learn.seekTarget(state.sentences, v.currentTime * 1000, delta);
+    if (ms === null) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    learner.close(false);
+    v.currentTime = ms / 1000 + 0.01;
+    if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  }, true);
 
   // ---- Video değişimi (YouTube SPA) ve altyazıyı açtırma ----
   function onNavigate() {

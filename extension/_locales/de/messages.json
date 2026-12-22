@@ -283,6 +283,30 @@
     "message": "Unter der Übersetzung",
     "description": "Original line below translation"
   },
+  "rowLearnMode": {
+    "message": "Sprachlernmodus",
+    "description": "Language learning mode row"
+  },
+  "descLearnMode": {
+    "message": "Klicke auf ein Wort für die Bedeutung. Tasten: A voriger, S wiederholen, D nächster Satz",
+    "description": "Learning mode description"
+  },
+  "lookupFailed": {
+    "message": "Keine Bedeutung gefunden",
+    "description": "Word popup when no meaning was found"
+  },
+  "rowSubtitlePosition": {
+    "message": "Untertitelposition",
+    "description": "Subtitle vertical position label"
+  },
+  "dragHint": {
+    "message": "Ziehe den Untertitel im Video nach oben oder unten, um ihn zu verschieben.",
+    "description": "Hint about dragging the subtitle"
+  },
+  "btnResetPosition": {
+    "message": "Position zurücksetzen",
+    "description": "Reset subtitle position button"
+  },
   "searchPlaceholder": {
     "message": "Untertitel durchsuchen…",
     "description": "Placeholder for transcript search input"

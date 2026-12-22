@@ -46,6 +46,8 @@ Translates YouTube captions into your preferred language and overlays them seaml
 ### Performance & Subtitle Engine
 - **Sentence merging:** Caption fragments are reconstructed into complete, grammatically sound sentences based on punctuation and pauses before translation, avoiding choppy word-by-word outputs. Song lyrics (`♪` lines) and unpunctuated speech are split at sensible boundaries.
 - **Resilient translation pipeline:** Batched requests with a shared Google rate limiter (queue, binary splitting on line-count mismatch, cooldown on HTTP 429/5xx), timeout protection, automatic 3-step retries that respect rate-limit cooldowns, automatic splitting when an AI response does not match the line count, and localized translation around the playback head (−1 min / +10 min) to conserve API quotas on long videos.
+- **Language learning mode:** Shows the original line with clickable words. Clicking a word pauses the video and shows its meaning; `A` / `S` / `D` jump to the previous, current and next sentence. Off by default.
+- **Movable subtitles:** Drag the subtitle up or down on the video; the position is remembered and can be reset on the Appearance page.
 - **Follows the CC button:** Turning captions off with YouTube's CC button (or `C`) hides the translation and pauses requests.
 - **Smart idle / sleep mode:** Automatically sleeps when YouTube's native auto-translation is active or when the video's captions are already in the target language.
 - **Comprehensive language support:** Over 30 target languages, with full Right-to-Left (Arabic, Hebrew, Persian) and CJK (Chinese, Japanese, Korean) layout, typography, and punctuation handling. Default target language matches your browser's UI language. The extension's own interface is available in English, Turkish, German, Spanish, French, Brazilian Portuguese, Russian and Arabic.
@@ -106,6 +108,7 @@ node tests/ui.test.cjs          # UI state, badge mapping, appearance clamping, 
 node tests/scheduler.test.cjs   # Chunking and neighbouring-sentence context
 node tests/cache.test.cjs       # Translation cache: keys, LRU eviction, engine quality rules
 node tests/wait.test.cjs        # Wait-for-translation pause/resume rules
+node tests/learn.test.cjs       # Learning mode and subtitle position helpers
 node tests/e2e.cjs              # Real extension in a mock YouTube page (needs Playwright + Chromium)
 node scripts/canary.cjs         # Live YouTube contract check (DOM markers, timedtext, extension button)
 node scripts/check-store.cjs    # Manifest, icons, permissions, secrets, and store hygiene

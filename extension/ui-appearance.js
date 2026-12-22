@@ -185,9 +185,17 @@
       ? makeBackHeader(ns.t('navAppearance'), () => showPage('main'))
       : el('div', 'ytr-row ytr-back-row', ns.t('navAppearance'));
 
-    page.append(backRow, sizeSlider.wrap, bgSlider.wrap, colorLabel, colorGroup, posLabel, posWrap);
+    // Dikey konum: videoda sürüklenir, buradan sıfırlanır
+    const dragLabel = el('div', 'ytr-section-label', ns.t('rowSubtitlePosition'));
+    const dragHint = el('div', 'ytr-hint ytr-drag-hint', ns.t('dragHint'));
+    const resetPos = el('button', 'ytr-action-btn ytr-reset-pos', ns.t('btnResetPosition'));
+    resetPos.type = 'button'; resetPos.setAttribute('role', 'menuitem');
+    resetPos.addEventListener('click', (e) => { e.stopPropagation(); setSetting('posY', 0); });
+
+    page.append(backRow, sizeSlider.wrap, bgSlider.wrap, colorLabel, colorGroup, posLabel, posWrap, dragLabel, dragHint, resetPos);
 
     function refresh() {
+      resetPos.disabled = !(getSettings && Number((getSettings() || {}).posY) > 0);
       const app = normalizeAppearance(getSettings ? getSettings() : {});
       sizeSlider.setValue(app.size);
       bgSlider.setValue(app.bgOpacity);

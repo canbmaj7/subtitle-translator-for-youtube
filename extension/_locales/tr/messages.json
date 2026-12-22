@@ -283,6 +283,30 @@
     "message": "Çevirinin altında",
     "description": "Original line below translation"
   },
+  "rowLearnMode": {
+    "message": "Dil öğrenme modu",
+    "description": "Language learning mode row"
+  },
+  "descLearnMode": {
+    "message": "Anlamı için kelimeye tıklayın. Tuşlar: A önceki, S tekrar, D sonraki cümle",
+    "description": "Learning mode description"
+  },
+  "lookupFailed": {
+    "message": "Anlam bulunamadı",
+    "description": "Word popup when no meaning was found"
+  },
+  "rowSubtitlePosition": {
+    "message": "Altyazı konumu",
+    "description": "Subtitle vertical position label"
+  },
+  "dragHint": {
+    "message": "Taşımak için altyazıyı videonun üzerinde yukarı veya aşağı sürükleyin.",
+    "description": "Hint about dragging the subtitle"
+  },
+  "btnResetPosition": {
+    "message": "Konumu sıfırla",
+    "description": "Reset subtitle position button"
+  },
   "searchPlaceholder": {
     "message": "Altyazılarda ara…",
     "description": "Placeholder for transcript search input"

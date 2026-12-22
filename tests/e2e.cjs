@@ -100,7 +100,7 @@ async function routes(ctx, counters, geminiHandler) {
 }
 
 // Senaryo başına test sayısı. `node tests/e2e.cjs D` yalnızca D'yi koşar (paralel koşum için)
-const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6 };
+const COUNTS = { A: 5, B: 2, C: 1, D: 1, E: 1, F: 6, G: 3 };
 const picked = process.argv.slice(2).join('').toUpperCase();
 const want = (k) => !picked || picked.includes(k);
 
@@ -325,6 +325,78 @@ const overlayText = (page) => page.evaluate(() => (document.getElementById('ytr-
       // 16) Altyazısız videoda panel notu
       await page.goto('https://www.youtube.com/watch?v=vidnone1234');
       await until(() => page.evaluate(() => { const n = document.querySelector('.ytr-note'); return n && !n.hidden && /no captions/.test(n.textContent); }), 12000, 'altyazı yok notu');
+      passed++;
+      await ctx.close();
+    }
+
+    // ---- Senaryo G: dil öğrenme modu ve altyazıyı taşıma ----
+    if (want('G')) {
+      const { ctx, sw } = await launch(path.join(tmp, 'g'));
+      const c = { google: 0, gemini: 0, geminiBodies: [] };
+      await routes(ctx, c);
+      await sw.evaluate(() => chrome.storage.local.set({ hintSeen: true }));
+      await sw.evaluate(() => chrome.storage.sync.set({ target: 'tr', enabled: true, engine: 'auto', learnMode: true }));
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto('https://www.youtube.com/watch?v=vid12345678');
+      await until(() => overlayText(page).then((t) => t.includes('TR:React')), 15000, 'çeviri');
+      // Eklenti yalıtılmış dünyada çalışır, sayfadaki taklitleri görmez: gerçekten oynayan 60 sn sessiz WAV
+      await page.evaluate(async () => {
+        const n = 8000 * 60, h = new DataView(new ArrayBuffer(44));
+        const str = (o, x) => [...x].forEach((c, k) => h.setUint8(o + k, c.charCodeAt(0)));
+        str(0, 'RIFF'); h.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); h.setUint32(16, 16, true);
+        h.setUint16(20, 1, true); h.setUint16(22, 1, true); h.setUint32(24, 8000, true); h.setUint32(28, 8000, true);
+        h.setUint16(32, 1, true); h.setUint16(34, 8, true); str(36, 'data'); h.setUint32(40, n, true);
+        const v = document.querySelector('video');
+        delete v.currentTime;
+        v.muted = true;
+        v.src = URL.createObjectURL(new Blob([h, new Uint8Array(n).fill(128)], { type: 'audio/wav' }));
+        await v.play();
+      });
+      const paused = () => page.evaluate(() => document.querySelector('video').paused);
+      const seek = (t) => page.evaluate((x) => { document.querySelector('video').currentTime = x; }, t);
+      const near = async (t, what) => {
+        const now = await page.evaluate(() => document.querySelector('video').currentTime);
+        assert.ok(now >= t && now < t + 1, `${what}: ${t} sn beklenirken ${now}`);
+      };
+
+      // 1) Kelimeye tık: video durur, anlam çıkar; ikinci tık kapatıp sürdürür
+      const word = page.locator('.ytr-word', { hasText: /^build$/ });
+      await word.click();
+      await until(() => page.evaluate(() => (document.querySelector('.ytr-word-tip') || {}).textContent === 'TR:build'), 5000, 'kelime anlamı');
+      assert.equal(await paused(), true);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'learn.png') });
+      await word.click();
+      assert.equal(await page.locator('.ytr-word-tip').count(), 0);
+      assert.equal(await paused(), false);
+      passed++;
+
+      // 2) A/S/D cümleler arasında gezer
+      await seek(0.2);
+      await page.keyboard.press('d'); await near(3, 'sonraki');
+      await seek(5);
+      await page.keyboard.press('s'); await near(3, 'tekrar');
+      await page.keyboard.press('a'); await near(0, 'önceki');
+      passed++;
+
+      // 3) Sürükleme taşır ve kaydeder, videoyu durdurmaz; "Konumu sıfırla" geri alır
+      await until(() => overlayText(page).then((t) => t.includes('TR:React')), 3000, 'ilk cümle');
+      const box = () => page.locator('#ytr-overlay').boundingBox();
+      const b0 = await box();
+      const x = b0.x + b0.width / 2, y = b0.y + 12;
+      await page.mouse.move(x, y); await page.mouse.down();
+      await page.mouse.move(x, y - 60, { steps: 4 }); await page.mouse.move(x, y - 120, { steps: 4 });
+      await page.mouse.up();
+      const pos = await until(async () => (await sw.evaluate(() => chrome.storage.sync.get('posY'))).posY, 3000, 'konum kaydı');
+      await wait(300);
+      const b1 = await box();
+      assert.ok(Math.abs(b0.y - 120 - b1.y) < 4, `120 px yukarı taşınmalı: ${b0.y} -> ${b1.y} (posY ${pos})`);
+      assert.equal(await paused(), false, 'sürükleme oynatmayı değiştirmemeli');
+      await page.evaluate(() => document.querySelector('.ytr-reset-pos').click());
+      await wait(400);
+      assert.ok(Math.abs((await box()).y - b0.y) < 2, 'sıfırlanınca eski yerine dönmeli');
+      assert.deepEqual(errors, []);
       passed++;
       await ctx.close();
     }
