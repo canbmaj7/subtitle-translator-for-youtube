@@ -33,7 +33,12 @@ jobs:
           PLAYWRIGHT_CORE: playwright-core
         run: |
           set -o pipefail
-          node scripts/canary.cjs 2>&1 | tee canary_output.txt
+          # YouTube sometimes does not load the watch page on CI at all: only three failures in a row count
+          for attempt in 1 2 3; do
+            node scripts/canary.cjs 2>&1 | tee canary_output.txt && exit 0
+            [ "$attempt" -lt 3 ] && sleep 60
+          done
+          exit 1
 
       - name: Report failure to GitHub Issues
         if: failure() && steps.run_canary.outcome == 'failure'
