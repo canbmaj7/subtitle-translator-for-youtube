@@ -78,6 +78,30 @@
       if (words.length > c.length) c.ctx.words = words;
     });
 
+    // Dikişler: iki parçanın sınırında kesilen cümle, iki taraf da bitince bütün olarak yeniden çevrilir.
+    // İlerleme sayısına girmez; başarısız olursa eldeki iki yarım çeviri kalır.
+    const seams = [];
+    const addSeam = (i) => {
+      const a = chunks[i], b = chunks[i + 1];
+      if (!a || !b || a.seamed || !a.out || !b.out) return;
+      const left = a.out[a.out.length - 1], right = b.out[0];
+      const lastPart = left.parts && left.parts[left.parts.length - 1];
+      if (!lastPart || lastPart.end !== false) return;
+      // Tek cümlelik ara parçanın cümlesi iki dikişe birden girmesin
+      if ((a.out.length < 2 && i > 0) || (b.out.length < 2 && i + 1 < chunks.length - 1)) return;
+      a.seamed = true;
+      const seam = [left, right];
+      Object.assign(seam, {
+        isSeam: true, s: left.s, e: right.e, done: false, inFlight: false, failed: false, fails: 0, retryAt: 0,
+        ctx: {
+          before: a.out.slice(-5, -1).map((x) => x.text),
+          after: b.out.slice(1, 3).map((x) => x.text),
+          words: seam.flatMap((x) => x.toks.map((k) => k.t)),
+        },
+      });
+      seams.push(seam);
+    };
+
     let stopped = false;
     let allMode = false;
     let runningWorkers = 0;
@@ -119,7 +143,7 @@
       const wEnd = playhead + LOOKAHEAD_MS;
       let best = null, bestDist = Infinity;
 
-      for (const c of chunks) {
+      for (const c of [...chunks, ...seams]) {
         if (c.done || c.failed || c.inFlight) continue;
         if (c.retryAt > now) continue;
         if (isReady && !isReady() && c.s > playhead + NEAR_MS) continue;
@@ -178,7 +202,9 @@
             chunk.inFlight = false;
 
             chunk.out = res && res.ok && res.parts && ns.applyParts ? ns.applyParts(chunk, res.parts) : null;
-            if (chunk.out || (res && res.ok && !res.parts && Array.isArray(res.res))) {
+            if (chunk.isSeam && !chunk.out && res && res.ok) {
+              chunk.done = true; // satır yöntemiyle gelen cevap dikişe yaramaz
+            } else if (chunk.out || (res && res.ok && !res.parts && Array.isArray(res.res))) {
               chunk.done = true;
               if (!chunk.out) chunk.forEach((c, i) => {
                 c.tr = ((res.res[i] != null ? res.res[i] : '') || '').trim() || c.text;
@@ -186,6 +212,11 @@
               notifyProgress();
               if (onChunkDone) {
                 try { onChunkDone(chunk, res); } catch (_) {}
+              }
+              if (!chunk.isSeam) {
+                const i = chunks.indexOf(chunk);
+                addSeam(i - 1);
+                addSeam(i);
               }
             } else {
               chunk.fails++;
@@ -204,7 +235,7 @@
             continue;
           }
 
-          const allFinished = chunks.every((c) => c.done || c.failed);
+          const allFinished = [...chunks, ...seams].every((c) => c.done || c.failed);
           if (allFinished) break;
 
           await sleep(POLL_INTERVAL_MS);

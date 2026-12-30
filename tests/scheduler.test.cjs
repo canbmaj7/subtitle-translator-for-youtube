@@ -165,5 +165,44 @@ const { createScheduler } = globalThis.YTR;
   assert.equal(got[1][0], 'a22');
   assert.ok(outs.every((o) => o.length === 1 && o[0].tr === 'X'));
 
-  console.log('scheduler: 8/8 test geçti');
+  // 9) Sınırda kesilen cümle iki taraf bitince bütün olarak yeniden çevrilir; kesilmediyse ek istek yok
+  const run9 = async (endFlag, seamReply) => {
+    let list = gap;
+    const reqs = [], prog = [];
+    const s9 = createScheduler({
+      ...base, sentences: gap,
+      send: async (l, ctx) => {
+        reqs.push(ctx);
+        const w = ctx.words, z = w.length - 1;
+        if (reqs.length > 2) return seamReply(w);
+        // ilk parça geç biter: sıra önemli olmamalı
+        if (w[0] === 'a0') await wait(20);
+        return { ok: true, res: [], parts: [{ to: 3, tr: 'bas', end: true }, { to: z - 4, tr: 'orta', end: true }, { to: z, tr: 'son', end: w[0] === 'a0' ? endFlag : true }] };
+      },
+      onChunkDone: (c) => {
+        const at = list.indexOf(c[0]);
+        assert.ok(at >= 0);
+        list = [...list.slice(0, at), ...c.out, ...list.slice(at + c.length)];
+      },
+      onProgress: (p) => prog.push(p),
+    });
+    await wait(1700);
+    s9.stop();
+    assert.equal(prog[prog.length - 1].total, 2, 'dikiş ilerlemeye girmez');
+    assert.equal(prog[prog.length - 1].failed, 0);
+    assert.deepEqual(list.flatMap((x) => x.toks.map((k) => k.t)), gap.flatMap((x) => x.toks.map((k) => k.t)), 'kelime kaybı/tekrarı yok');
+    return { list, reqs };
+  };
+  const whole = (w) => ({ ok: true, res: [], parts: [{ to: w.length - 1, tr: 'butun', end: true }] });
+  const joined = await run9(false, whole);
+  assert.equal(joined.reqs.length, 3);
+  assert.deepEqual(joined.reqs[2].words, ['a20', 'b20', 'a21', 'b21', 'a22', 'b22', 'a23', 'b23']);
+  assert.deepEqual(joined.list.map((x) => x.tr), ['bas', 'orta', 'butun', 'orta', 'son']);
+  assert.equal((await run9(true, whole)).reqs.length, 2);
+  for (const bad of [() => ({ ok: true, res: ['x', 'y'] }), () => ({ ok: false, retryAfterMs: 600000 })]) {
+    const kept = await run9(false, bad);
+    assert.deepEqual(kept.list.map((x) => x.tr), ['bas', 'orta', 'son', 'bas', 'orta', 'son']);
+  }
+
+  console.log('scheduler: 9/9 test geçti');
 })().catch((e) => { console.error('BAŞARISIZ:', e.message); process.exit(1); });

@@ -25,6 +25,8 @@ Plain JavaScript, Manifest V3, no build step and no runtime dependencies.
 
 When captions have word timings, AI engines receive a whole passage and return subtitle parts: `{"parts": [{"src": "…", "tr": "…", "end": false}]}`. `src` repeats the source words the part translates. `parseParts` in `background.js` finds those words in the passage, which gives each part its exact timing and tolerates small copying mistakes; `end` closes a sentence. If the reply does not match the passage, the request falls back to line-by-line translation, which is also what Google Translate uses.
 
+Passages are translated in parallel, so a sentence can be cut at the border between two of them. The model reports this with `end: false` on the last part. Once both passages are done, the scheduler sends the two halves again as one small request (a "seam") and replaces them.
+
 A one-time summary request also returns a list of key terms in the target language. Passages more than 30 seconds ahead wait up to 6 seconds for it, so terms stay consistent.
 
 ## Tests and packaging
@@ -42,6 +44,7 @@ node tests/wait.test.cjs        # Wait-for-translation pause/resume rules
 node tests/learn.test.cjs       # Learning mode and subtitle position helpers
 node tests/e2e.cjs              # Real extension in a mock YouTube page (needs Playwright + Chromium)
 node scripts/canary.cjs         # Live YouTube contract check (DOM markers, timedtext, extension button)
+node scripts/live-test.cjs groq   # Real Gemini/Groq check; asks for the key, never stores it
 node scripts/check-store.cjs    # Manifest, icons, permissions, secrets, and store hygiene
 bash scripts/package.sh         # Package for Chrome/Edge (dist/subtitle-translator-<version>.zip)
 node scripts/build-firefox.cjs  # Package for Firefox (dist/subtitle-translator-<version>-firefox.zip)

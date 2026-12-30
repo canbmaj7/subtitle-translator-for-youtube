@@ -384,7 +384,7 @@
       if (next && next.s - e < 1000) e = next.s;
       if (e - s < 900) e = s + 900;
       e = next ? Math.min(e, next.s) : Math.max(Math.min(e, last.e), s);
-      cur.push({ s, e, text: list.map((k) => k.t).join(join), tr: p.tr, toks: list, join, isPart: true });
+      cur.push({ s, e, text: list.map((k) => k.t).join(join), tr: p.tr, toks: list, join, isPart: true, end: Boolean(p.end) });
       len += p.tr.length;
       if (p.end || len > MAX_SENTENCE || i === parts.length - 1) flush();
     });
