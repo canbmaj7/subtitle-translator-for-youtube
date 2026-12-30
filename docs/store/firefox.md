@@ -1,12 +1,12 @@
 # Firefox Add-ons (AMO) — Submission Guide
 
-**Status (2026-12-23):** v0.9.0 live on [Firefox Add-ons (AMO)](https://addons.mozilla.org/addon/subtitle-translator-youtube/).
+**Status (2026-12-30):** v0.9.1 submitted (v0.9.0 live) on [Firefox Add-ons (AMO)](https://addons.mozilla.org/addon/subtitle-translator-youtube/).
 
 - Account: https://addons.mozilla.org/developers/ (free, requires a Firefox account)
 - Package: `node scripts/build-firefox.cjs` → `dist/subtitle-translator-<version>-firefox.zip` (Firefox 140+)
 
 ## Submission / Update Steps
-1. Developer Hub → Select the add-on (or "Submit a New Add-on" → **On this site** for new submission) → "Upload New Version" → upload `dist/subtitle-translator-0.9.0-firefox.zip`. Automated validation must pass without errors.
+1. Developer Hub → Select the add-on (or "Submit a New Add-on" → **On this site** for new submission) → "Upload New Version" → upload `dist/subtitle-translator-<version>-firefox.zip`. Automated validation must pass without errors.
 2. "Do you need to submit source code?" → **No** (the code is plain, unbundled, unminified JavaScript; package matches the open-source repository directly).
 3. Name, summary (≤250 characters), detailed description: Copy from `docs/store/listing.md`.
 4. Category: Language Support (alternative: Photos, Music & Videos). Tags: `youtube, subtitles, translate`.
@@ -17,6 +17,10 @@
 
 ## Notes
 - Extension ID: `subtitle-translator@canbmaj7.github.io` (defined in the Firefox manifest; cannot be changed).
+
+## What Changed in 0.9.1 (Release Notes)
+- Fixed: with AI translation, some sentences were split in two and partly repeated. The extension now detects these sentences and translates them again as a whole.
+- Google Translate works as before.
 
 ## What Changed in 0.9.0 (Release Notes)
 - More natural AI translations (Gemini, Groq or a custom provider): the AI now sees the whole passage, finds the real sentence boundaries even when captions have no punctuation, and splits the translation into subtitle lines itself.

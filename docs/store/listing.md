@@ -1,6 +1,6 @@
 # Store Listing (Chrome Web Store / Edge Add-ons / Firefox AMO)
 
-**Status (2026-12-23):** Firefox 0.9.0 live; Edge 0.9.0 in review (0.8.0 live).
+**Status (2026-12-30):** 0.9.1 submitted to Firefox and Edge (0.9.0 live on both).
 
 ## Name
 - en: Subtitle Translator for YouTube
@@ -45,6 +45,10 @@ Translate the captions of the YouTube video being watched into the user's chosen
 ## Promotional Assets
 - Screenshots (1280×800): minimum 1, up to 5 (`docs/store/assets/edge-*.png`)
 - Small promo tile (440×280): `docs/store/assets/edge-promo-440x280.png`; large promo tile (1400×560, optional)
+
+## What Changed in 0.9.1 (Release Notes)
+- Fixed: with AI translation, some sentences were split in two and partly repeated. The extension now detects these sentences and translates them again as a whole.
+- Google Translate works as before.
 
 ## What Changed in 0.9.0 (Release Notes)
 - More natural AI translations (Gemini, Groq or a custom provider): the AI now sees the whole passage, finds the real sentence boundaries even when captions have no punctuation, and splits the translation into subtitle lines itself.

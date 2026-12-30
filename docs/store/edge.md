@@ -1,12 +1,12 @@
 # Microsoft Edge Add-ons — Submission Guide
 
-**Status (2026-12-23):** v0.9.0 submitted and in review (v0.8.0 live) on [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ohhflleelfaobkbkajkcbdofhmonokfh).
+**Status (2026-12-30):** v0.9.1 submitted (v0.9.0 live) on [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ohhflleelfaobkbkajkcbdofhmonokfh).
 
 - Account: https://partner.microsoft.com/dashboard/microsoftedge (free registration for the Edge Developer Program using a Microsoft account)
 - Package: `bash scripts/package.sh` → `dist/subtitle-translator-<version>.zip` (same package as Chrome; Edge accepts the MV3 manifest directly)
 
 ## Submission / Update Steps
-1. Partner Center → Edge → Select the extension (or "Create new extension" for new submission) → upload the package `dist/subtitle-translator-0.9.0.zip`.
+1. Partner Center → Edge → Select the extension (or "Create new extension" for new submission) → upload the package `dist/subtitle-translator-<version>.zip`.
 2. **Availability:** Public, all markets. **Category:** Productivity (alternative: Entertainment).
 3. **Properties:** Privacy policy URL:
    https://github.com/canbmaj7/subtitle-translator-for-youtube/blob/main/PRIVACY.md
@@ -30,6 +30,10 @@ To test:
 5. In the settings panel, explore the "Appearance" sub-page (font size, opacity, color presets) and the "Transcript" sub-page (search, click-to-seek, copy, and export).
 
 The extension stores preferences in `chrome.storage.sync` and API keys in `chrome.storage.local`; it operates without external servers or analytics. Source: https://github.com/canbmaj7/subtitle-translator-for-youtube
+
+## What Changed in 0.9.1 (Release Notes)
+- Fixed: with AI translation, some sentences were split in two and partly repeated. The extension now detects these sentences and translates them again as a whole.
+- Google Translate works as before.
 
 ## What Changed in 0.9.0 (Release Notes)
 - More natural AI translations (Gemini, Groq or a custom provider): the AI now sees the whole passage, finds the real sentence boundaries even when captions have no punctuation, and splits the translation into subtitle lines itself.
