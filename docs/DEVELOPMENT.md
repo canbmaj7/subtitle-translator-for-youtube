@@ -25,7 +25,7 @@ Plain JavaScript, Manifest V3, no build step and no runtime dependencies.
 
 When captions have word timings, AI engines receive a whole passage and return subtitle parts: `{"parts": [{"src": "…", "tr": "…", "end": false}]}`. `src` repeats the source words the part translates. `parseParts` in `background.js` finds those words in the passage, which gives each part its exact timing and tolerates small copying mistakes; `end` closes a sentence. If the reply does not match the passage, the request falls back to line-by-line translation, which is also what Google Translate uses.
 
-Passages are translated in parallel, so a sentence can be cut at the border between two of them. The model reports this with `end: false` on the last part. Once both passages are done, the scheduler sends the two halves again as one small request (a "seam") and replaces them.
+Passages are translated in parallel, so a sentence can be cut at the border between two of them. The model then copies the missing words from the next passage into `rest`; `parseParts` checks them and marks the last part with `end: false`. Once both passages are done, the scheduler sends the two halves again as one small request (a "seam") and replaces them.
 
 A one-time summary request also returns a list of key terms in the target language. Passages more than 30 seconds ahead wait up to 6 seconds for it, so terms stay consistent.
 

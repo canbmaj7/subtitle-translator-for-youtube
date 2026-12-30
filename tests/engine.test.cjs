@@ -1806,6 +1806,8 @@ const reset = () => {
     assert.equal(P('this removes braces found in many other languages'), null, 'eksik son');
     assert.equal(P('bambaşka bir metin buraya', 'yazılmış ve uymuyor', 'hiçbir şekilde bununla ilgisi olmayan cümle'), null, 'uymayan metin');
     assert.equal(parseParts('çöp', W), null);
+    const cut = (rest, after) => parseParts(JSON.stringify({ parts: [{ src: W.join(' '), tr: 'x', end: true }], ...(rest == null ? {} : { rest }) }), W, after)[0].end;
+    assert.deepEqual([cut('Stem and', ['stem and the', 'x']), cut('', ['stem']), cut('uydurma', ['stem']), cut('stem', []), cut(null, ['stem'])], [false, true, true, true, true]);
     const ja = parseParts(JSON.stringify({ parts: [{ src: '今日は良い', tr: 'a', end: false }, { src: '天気です。', tr: 'b', end: true }] }), ['今日は', '良い', '天気', 'です']);
     assert.deepEqual(ja.map((p) => p.to), [1, 3]);
     const long = Array.from({ length: 100 }, (_, i) => 'w' + i);
